@@ -218,7 +218,8 @@
     }
     window.posthog.capture(
       "cookie_consent_declined",
-      { $process_person_profile: false, reason: reason },
+      // $geoip_disable: PostHog doesn't compute the approximate location for this event.
+      { $process_person_profile: false, $geoip_disable: true, reason: reason },
       { send_instantly: true },
     );
   }
@@ -276,7 +277,7 @@
   var TEXT = {
     en: {
       label: "Analytics cookies",
-      body: "We use PostHog analytics (EU) to see how this website is used and improve it. Before you choose, we count your visit without storing anything in your browser. If you accept, PostHog stores a cookie and an identifier in your browser to recognise it across visits. If you reject, we only store your choice and send a notice that you rejected, without creating a profile of you.",
+      body: "We use analytics from PostHog (EU) and Mintlify, the platform behind these docs, to see how they're used and improve them. Before you choose, we count your visit with PostHog without storing anything in your browser. If you accept, PostHog and Mintlify store identifiers in your browser to recognise it across visits. If you reject, we only store your choice and send PostHog a notice that you rejected, without creating a profile of you.",
       privacy: "Privacy",
       accept: "Accept",
       reject: "Reject",
@@ -286,7 +287,7 @@
     },
     es: {
       label: "Cookies de analítica",
-      body: "Usamos analítica de PostHog (UE) para saber cómo se usa esta web y mejorarla. Antes de que elijas, contamos tu visita sin guardar nada en tu navegador. Si aceptas, PostHog guarda una cookie y un identificador en tu navegador para reconocerlo entre visitas. Si rechazas, solo guardamos tu elección y enviamos un aviso de que rechazaste, sin crear un perfil tuyo.",
+      body: "Usamos analítica de PostHog (UE) y de Mintlify, la plataforma de esta documentación, para saber cómo se usa y mejorarla. Antes de que elijas, contamos tu visita con PostHog sin guardar nada en tu navegador. Si aceptas, PostHog y Mintlify guardan identificadores en tu navegador para reconocerlo entre visitas. Si rechazas, solo guardamos tu elección y enviamos a PostHog un aviso de que rechazaste, sin crear un perfil tuyo.",
       privacy: "Privacidad",
       accept: "Aceptar",
       reject: "Rechazar",

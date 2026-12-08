@@ -168,8 +168,7 @@
   },
   "integrations": {
     "cookies": {
-      "key": "scipot_docs_analytics_consent",
-      "value": "accepted"
+      "key": "scipot_docs_analytics_consent"
     }
   },
   "fonts": {

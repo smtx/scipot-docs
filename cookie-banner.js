@@ -33,7 +33,7 @@
   window.__docsConsentLoaded = true;
 
   var CONSENT_COOKIE = "scipot_analytics_consent";
-  var CONSENT_MAX_AGE = 60 * 60 * 24 * 365 /* 1 year, as on scipot.ai */; // seconds
+  var CONSENT_MAX_AGE = 60 * 60 * 24 * 182; // 6 months, same as scipot.ai and as stated in /privacy (seconds)
   var COOKIE_DOMAIN_RE = /(^|\.)scipot\.ai$/;
   var COOKIE_DOMAIN = ".scipot.ai";
   var MIRROR_KEY = "scipot_docs_analytics_consent";

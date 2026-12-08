@@ -29,7 +29,7 @@ Any change that deviates from DESIGN.md needs an explicit decision in the user's
 - **Format:** MDX (markdown + JSX components like `<CardGroup>`, `<Card>`, `<Steps>`, `<Tabs>`)
 - **Reference source:** `https://api.scipot.ai/openapi.json` (auto-imported by Mintlify)
 - **Domain:** `docs.scipot.ai` via CNAME
-- **Analytics:** PostHog, loaded by `cookie-banner.js` (the consent banner) after the visitor's choice; `integrations.cookies` in `docs.json` ties Mintlify's own analytics to the same choice. There is no `integrations.posthog`.
+- **Analytics:** PostHog, loaded by `cookie-banner.js` (the consent banner) after the visitor's choice; `integrations.cookies` in `docs.json` (a `key` and deliberately no `value`) keeps Mintlify's own analytics off until `cookie-banner.js` tells it, through a small `window.Osano.cm`, that the visitor accepted. There is no `integrations.posthog`.
 
 ## Local development
 

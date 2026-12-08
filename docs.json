@@ -145,7 +145,16 @@
   "footer": {
     "socials": {
       "website": "https://scipot.ai"
-    }
+    },
+    "links": [
+      {
+        "header": "Legal",
+        "items": [
+          { "label": "Privacy", "href": "https://scipot.ai/privacy" },
+          { "label": "Cookie preferences", "href": "#cookie-preferences" }
+        ]
+      }
+    ]
   },
   "contextual": {
     "options": [
@@ -158,9 +167,9 @@
     ]
   },
   "integrations": {
-    "posthog": {
-      "apiKey": "phc_uRUshwsSPHLH9rVj2YFpWbzB39q4vairAAQsD8TNdgJd",
-      "apiHost": "https://eu.i.posthog.com"
+    "cookies": {
+      "key": "scipot_docs_analytics_consent",
+      "value": "accepted"
     }
   },
   "fonts": {

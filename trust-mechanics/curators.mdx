@@ -50,10 +50,10 @@ A Human Curator is a human (or a team of humans) with authority over a POT's can
 A Human Curator's powers:
 
 1. **Raise a fact's score** — approve it (+0.05 to +0.15, weighted by expertise) until it reaches VERIFIED. A curated score tops out at 0.95; only a Constitution axiom is 1.0.
-2. **Demote or delete facts** that an extraction got wrong.
+2. **Disapprove or delete facts** that an extraction got wrong.
 3. **Resolve contradictions** — choose which fact survives when two collide, mark one as superseded, or split them with refinement edges.
 4. **Amend the Constitution** — the only role that can.
-5. **Approve or reject contributed facts** from non-curator users.
+5. **Curate contributed facts.** A contribution is scored from the contributor's registered expertise; a curator can approve or disapprove it like any other fact.
 
 Every curation creates a `CurationRecord` audit entry: who curated, when, with what rationale, and the score before and after.
 
@@ -169,7 +169,7 @@ The Agentic Curator's defaults are designed to be cautious. A later automated st
 - An Agentic Curator cannot amend the Constitution.
 - If an Agentic Curator's contradiction-detection produces a CONTRADICTS edge against a Human-Curated fact, the edge is kept for a curator to review.
 
-If you want the Agentic Curator to be more or less aggressive, that's a per-POT configuration. The defaults are conservative because of the asymmetric cost of mistakes — silently corrupting a Company Brain is much more expensive than missing a borderline promotion.
+If you want the Agentic Curator to be more or less aggressive, that's a per-POT configuration. The defaults are conservative because of the asymmetric cost of mistakes — silently corrupting a Company Brain is much more expensive than missing a borderline approval.
 
 ## Finding what needs curator attention
 

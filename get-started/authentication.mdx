@@ -169,7 +169,7 @@ curl -X POST "https://api.scipot.ai/integrator/workspaces" \
   -d '{"name": "Acme Corp", "slug": "acme"}'
 ```
 
-Each request is scoped to one workspace, named in `X-Workspace-ID`. A key can only name workspaces of its own integrator; any other workspace answers 403 `WORKSPACE_ACCESS_DENIED`. Facts, POTs, documents, jobs, and edges are stored under the workspace they belong to, and a lookup by id from a different workspace answers 404. The same key can name any workspace of its integrator, one request at a time.
+Each request is scoped to one workspace, named in `X-Workspace-ID`. A key can only name workspaces of its own integrator; any other workspace answers 403 `WORKSPACE_ACCESS_DENIED`. Facts, POTs, documents, jobs, and edges are stored under the workspace they belong to, and a POT or job looked up from a different workspace answers 404. The same key can name any workspace of its integrator, so the workspace limits what each request sees, not what a key can reach.
 
 ## Request anatomy
 

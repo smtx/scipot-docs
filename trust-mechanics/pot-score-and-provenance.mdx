@@ -1,7 +1,7 @@
 ---
 title: "POT Score & Provenance"
 sidebarTitle: "POT Score & Provenance"
-description: "Every fact has a score. Every score has a source. Here's exactly how the system computes both, propagates one through the other, and lets you query against either."
+description: "Every fact has a score. Every score has a source. This page explains how the system computes both, propagates one through the other, and lets you query against either."
 ---
 
 import { Fact } from '/snippets/fact.jsx';
@@ -148,7 +148,7 @@ elif target.score >= 0.70:          flag, priority = high
 else:                                flag, priority = normal
 ```
 
-This is a deliberate architectural choice. A newer fact might represent an update (price changed) or an error (LLM hallucinated). Only human judgment can determine which. The system preserves both facts and surfaces the conflict — it never silently drops established knowledge.
+This is a deliberate architectural choice. A newer fact might represent an update (price changed) or an error (LLM hallucinated). Only human judgment can determine which. The system keeps both facts and records the conflict as a `contradicts` link for a curator to review.
 
 [More on contradiction handling →](/trust-mechanics/contradiction-detection)
 
@@ -261,7 +261,7 @@ Earlier versions documented an optional exponential decay per fact. Nothing ever
 
 ## What you get in production
 
-A scored, sourced fact graph that your agents can query with explicit certainty filters, plus an audit trail for every claim. The system gets sharper as Human Curators promote facts to VERIFIED; it gets safer because contradictions never get averaged away; it gets more useful as edges accumulate and score propagation runs.
+A scored, sourced fact graph that your agents can query with explicit certainty filters, plus each fact's source documents and the record of its curations. The system gets sharper as Human Curators promote facts to VERIFIED; it gets safer because contradictions are recorded as `contradicts` links for review rather than merged; it gets more useful as edges accumulate and score propagation runs.
 
 This is the unit of trust. Everything else in SciPot — Constitution, Curators, Contradictions, Retrieval — composes on top.
 
@@ -272,6 +272,6 @@ This is the unit of trust. Everything else in SciPot — Constitution, Curators,
     The axiomatic foundation of every POT. Score 1.0, immutable except by explicit governance.
   </Card>
   <Card title="Contradiction Detection" icon="triangle-exclamation" href="/trust-mechanics/contradiction-detection">
-    What happens when two facts disagree. (Spoiler: the system flags, never silences.)
+    What happens when two facts disagree: the conflict is recorded as a `contradicts` link for review.
   </Card>
 </CardGroup>

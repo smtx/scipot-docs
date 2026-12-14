@@ -1,7 +1,7 @@
 ---
 title: "Contradiction Detection"
 sidebarTitle: "Contradiction Detection"
-description: "Two facts disagree. A vector store averages them. SciPot flags the conflict, preserves both, and routes it to a Human Curator. Contradictions never get silenced."
+description: "Two facts disagree. A vector store averages them. SciPot flags the conflict, preserves both, and routes it to a Human Curator. Each contradiction is recorded as a `contradicts` link for review."
 ---
 
 Most retrieval systems treat contradictions as noise. SciPot treats them as signal.
@@ -315,7 +315,7 @@ You're trading a small amount of complexity (a review queue, a per-POT contradic
 - A contradiction between facts is recorded as a `contradicts` link and returned with the answer, so an agent that reads those facts can see the disagreement instead of merging the two claims into one answer.
 - When you review an agent's mistake, the facts behind its answer come with their source, so you can see which documents were involved.
 - A contradiction is recorded as a `contradicts` link for a curator to review, and a curation stays on its fact when scores are propagated again.
-- You can audit "what we believed about X on date Y" and get a real answer.
+- A query can take an `as_of` date, and each result says whether the fact was in force on that day, judged from the dates and repeals stored now ([Validity over time](/trust-mechanics/validity)).
 
 That is the extra work. In return, an agent that answers from a POT can show which facts it used, where each one came from and where the sources disagree, so a person can catch a wrong answer before anyone acts on it.
 

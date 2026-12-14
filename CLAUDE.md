@@ -57,7 +57,6 @@ welcome.mdx                     # Hero / Welcome
 big-picture/                    # Why / How different / When to use SciPot
 get-started/                    # Quickstart + Authentication
 trust-mechanics/                # POT Score & Provenance / Constitution / Curators / Contradictions
-comparisons/                    # vs Mem0 / Zep / OpenAI File Search
 api-reference/                  # Introduction / API Surface / Errors / Versioning
 guides/                         # Writing a Constitution / Context Attachments / Extraction Profiles / Extraction Preview / PII
 changelog.mdx                   # Release notes — one entry per API version

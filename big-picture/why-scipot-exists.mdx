@@ -45,7 +45,7 @@ Today's AI agents are like employees with amnesia. Every conversation starts fro
 
 The fixes the industry has tried — vector stores, RAG pipelines, conversation memory, file search — all share the same blind spot: **they retrieve information without ever telling you how much to trust it**.
 
-A vector store returns "chunks similar to your query." A typical RAG pipeline returns "documents that probably mention the topic." OpenAI File Search returns "passages from your uploaded files." None of them tell you:
+A vector store returns the chunks most similar to your query. A typical RAG pipeline returns documents that probably mention the topic. File search in OpenAI's Responses API returns passages from your uploaded files, with citations to the files. The passage is where these tools stop, so these questions are left to you or to another layer:
 
 - **Where did this fact actually come from** (a specific paragraph in a specific document, written by whom, on what date)?
 - **How certain is the system** that this fact is true (`0.85` vs `0.42` is a meaningful difference)?
@@ -69,7 +69,7 @@ Unlike a wiki, a Company Brain:
 - **Knows when two of its beliefs disagree.** It flags contradictions for a Human Curator.
 - **Evolves under governance.** New facts go through extraction, scoring, edge detection, and (when stakes are high) Human Curator approval — not "save and pray."
 
-A Company Brain doesn't replace your wiki, your CRM, or your data warehouse. It sits on top of them, **as the trust layer your agents use to reason**.
+A Company Brain doesn't replace your wiki, your CRM, or your data warehouse. It sits on top of them and **gives your agents facts that keep the source they came from**.
 
 ---
 
@@ -106,7 +106,7 @@ If they're wrong, you'll know in 18 months because someone will have built a bet
 
 <CardGroup cols={2}>
   <Card title="How SciPot is different" icon="bullseye-arrow" href="/big-picture/how-scipot-is-different">
-    Side-by-side with vector DBs, memory layers, and OpenAI File Search.
+    Managed RAG, vector databases and memory for agents, side by side (December 2026).
   </Card>
   <Card title="When to use SciPot" icon="circle-question" href="/big-picture/when-to-use-scipot">
     And — equally important — when not to.

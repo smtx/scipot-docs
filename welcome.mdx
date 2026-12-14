@@ -1,7 +1,7 @@
 ---
-title: "Knowledge your AI can trust"
+title: "Facts from your documents, with their source"
 sidebarTitle: "Welcome"
-description: "SciPot is the trust layer for AI knowledge. Every fact has a score. Every score has a source. It flags contradictions."
+description: "SciPot extracts facts from your documents, keeps the source of each one, and shows where sources contradict each other."
 mode: "wide"
 ---
 
@@ -30,7 +30,7 @@ import { Fact } from '/snippets/fact.jsx';
 
 ## What is SciPot?
 
-SciPot is the **trust layer for AI knowledge**. You feed it documents, conversations, and structured data. It transforms them into **POTs** — Knowledge Pots — where every fact carries a numeric POT Score (Proof of Truth), every score traces to a source, and contradictions are detected and flagged.
+SciPot **extracts facts from your documents, keeps the source of each one, and shows where sources contradict each other**. You give it documents, conversations and structured data. It turns them into **POTs** (Knowledge Pots). Each fact in a POT has a numeric POT Score (Proof of Truth) and a link to its source, and contradictions between facts are flagged for review.
 
 Your AI agents query SciPot and receive answers with **receipts**: cited facts, certainty levels, and an epistemic briefing of what the answer is confident about versus where coverage is thin.
 
@@ -50,18 +50,7 @@ Response includes the synthesized answer, the facts used, their POT Scores, sour
 
 ## Why this is different
 
-| | Vector stores (Pinecone, etc.) | Memory layers (Mem0, Zep) | **SciPot** |
-|---|:-:|:-:|:-:|
-| Stores chunks of text | ✓ | ✓ | — |
-| Stores extracted **facts** with explicit identity | — | partial | ✓ |
-| Numeric certainty per fact (0.0–1.0) | — | — | ✓ |
-| Source provenance preserved at fact level | — | partial | ✓ |
-| Contradictions detected & flagged | — | — | ✓ |
-| Foundational axioms (Constitution) | — | — | ✓ |
-| Knowledge graph with typed epistemic edges | — | partial | ✓ |
-| Human + Agentic Curator workflow | — | — | ✓ |
-
-Full breakdown: [SciPot vs Mem0 / Zep / OpenAI File Search →](/comparisons/vs-mem0-zep-openai-file-search)
+Managed RAG, vector databases and memory for agents each solve a different problem. SciPot extracts facts from your documents, keeps the source of each fact, and shows where sources contradict each other. [How SciPot is different](/big-picture/how-scipot-is-different) compares the categories and says where each one is a good choice.
 
 ---
 
@@ -77,8 +66,8 @@ Full breakdown: [SciPot vs Mem0 / Zep / OpenAI File Search →](/comparisons/vs-
   <Card title="API Reference" href="/api-reference/introduction">
     Every endpoint, schema, and error code. Auto-generated from OpenAPI.
   </Card>
-  <Card title="Comparisons" href="/comparisons/vs-mem0-zep-openai-file-search">
-    Honest tradeoffs vs Mem0, Zep, and OpenAI File Search.
+  <Card title="How SciPot is different" href="/big-picture/how-scipot-is-different">
+    Where managed RAG, vector databases and memory for agents fit, and where SciPot does.
   </Card>
 </CardGroup>
 

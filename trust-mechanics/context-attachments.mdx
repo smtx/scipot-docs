@@ -71,13 +71,13 @@ That directive is what makes negative-space facts safe for `json_schema` and for
 
 ## What facts get back
 
-Every fact produced under an M21+ extraction carries a `context_attachment_ids_used` field. Three semantic states:
+Every fact produced by an extraction that supports context attachments carries a `context_attachment_ids_used` field. Three semantic states:
 
 | Value | Meaning |
 |---|---|
 | `["att_01H...", "att_01J..."]` | Snapshot of the resolved attachment set in scope at this extraction. |
-| `[]` | Extraction ran under M21+ with **zero** attachments — distinguishable from "no attachments wired up". |
-| `null` | Legacy fact (pre-M21) or fact created outside the extraction pipeline (manual create, synthesis). |
+| `[]` | Extraction ran with **zero** attachments — distinguishable from "no attachments wired up". |
+| `null` | Legacy fact (extracted before context attachments) or fact created outside the extraction pipeline (manual create, synthesis). |
 
 Snapshot semantics: if you delete an attachment after extraction, the id stays on the fact. Integrators render this as a "deleted after extraction" badge so curators see the historical trace.
 

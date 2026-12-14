@@ -29,35 +29,53 @@ Response with a contradiction surfaced:
   "answer": "Sources disagree on the enterprise pricing floor — the canonical figure is $25K ARR per the 2026-02 CFO-approved memo. An older sales playbook references $50K; this likely reflects a superseded policy. Recommend confirming with current pricing docs before quoting.",
   "facts_used": [
     {
-      "id": "01971abc-...",
+      "fact_id": "01971abc-...",
       "content": "Enterprise pricing has a floor of $25K ARR.",
       "pot_score": 0.95,
-      "provenance": { "source": "Pricing decisions memo, 2026-02-14, approved by CFO" }
+      "level": "VERIFIED",
+      "provenance": {
+        "type": "extracted",
+        "sources": [{ "source_type": "markdown", "location": "pricing-decisions-2026-02-14.md" }]
+      }
     },
     {
-      "id": "01971def-...",
+      "fact_id": "01971def-...",
       "content": "Enterprise pricing has a floor of $50K ARR.",
       "pot_score": 0.62,
-      "provenance": { "source": "Sales playbook v2, 2024-09" }
+      "level": "SUPPORTED",
+      "provenance": {
+        "type": "extracted",
+        "sources": [{ "source_type": "markdown", "location": "sales-playbook-v2-2024-09.md" }]
+      }
     }
   ],
   "contradictions_found": [
     {
-      "fact_a_id": "01971abc-...",
-      "fact_b_id": "01971def-...",
-      "edge_type": "CONTRADICTS",
-      "edge_weight": 0.91,
-      "priority": "high",
-      "status": "flagged_for_review",
-      "review_id": "review-117"
+      "fact_id_a": "01971abc-...",
+      "fact_id_b": "01971def-...",
+      "content_a": "Enterprise pricing has a floor of $25K ARR.",
+      "content_b": "Enterprise pricing has a floor of $50K ARR.",
+      "weight": 0.91,
+      "rationale": "The two facts state different floors for the same tier."
     }
   ],
   "epistemic_briefing": {
-    "confidence_level": "medium",
-    "coverage": "comprehensive",
-    "limitations": [
-      "One unresolved contradiction (review-117). The higher-scored fact is favored in this answer, but a Human Curator has not formally resolved it."
-    ]
+    "certainty_summary": {
+      "total_facts": 2,
+      "constitution": 0,
+      "verified": 1,
+      "extracted": 1,
+      "inferred": 0,
+      "pending": 0,
+      "average_score": 0.785
+    },
+    "high_confidence_facts": ["[1]"],
+    "hedged_facts": ["[2] (certainty: 0.62 — extracted, moderate confidence)"],
+    "contradictions": [
+      "Facts [1] and [2] contradict each other: The two facts state different floors for the same tier."
+    ],
+    "knowledge_gaps": ["Limited evidence: only 2 fact(s) found. Answer may be incomplete."],
+    "provenance_notes": ["2 fact(s) extracted from documents"]
   }
 }
 ```
@@ -66,53 +84,56 @@ Three things happened here that no other memory layer does:
 
 1. The contradiction is **named in the answer**, not hidden by it.
 2. The **higher-scored fact wins** the prose, but the lower-scored fact stays available with its provenance.
-3. A **review record** is queued for a Human Curator to formally resolve.
+3. The conflict stays a `CONTRADICTS` edge, open for a Human Curator to formally resolve.
 
 That's contradiction handling worth paying for.
 
 ## How contradictions are detected
 
-Detection runs at two moments:
+Detection runs at three moments:
 
-### 1. Post-ingestion (automatic — M15)
+### 1. Post-ingestion, against the Constitution
 
-After every document is ingested and facts are extracted, the **PostIngestionService** runs Constitution edge detection: every new fact is checked against every Constitutional axiom, and `SUPPORTS` / `CONTRADICTS` edges are created with confidence scores.
+After every document is ingested and facts are extracted, the post-ingestion step runs Constitution edge detection: every new fact is checked against every Constitutional axiom, and `SUPPORTS` / `CONTRADICTS` edges are created with confidence scores.
 
-This is fast and cheap because the Constitution is small (3–7 facts per POT). It catches the most important class of contradictions: new facts that conflict with the foundational axioms.
+This is fast and cheap because the Constitution is small (3–10 axioms per POT). It catches the most important class of contradictions: new facts that conflict with the foundational axioms.
 
-### 2. Intra-fact detection (on demand)
+### 2. Post-ingestion, against similar facts
 
-For contradictions among extracted facts (not against the Constitution), you trigger detection explicitly:
+In the same step, each new fact is compared with the stored facts most similar to it (found by vector search), and a conflict between two facts becomes a `CONTRADICTS` edge. When one fact explicitly repeals or replaces the other, the edge is `SUPERSEDES` instead (see [Validity over time](/trust-mechanics/validity)). Nothing to call: both checks run as part of every ingestion.
+
+### 3. On demand, against the Constitution
+
+To run the Constitution check again for facts you already have (after amending an axiom, say), call the detection endpoint:
 
 ```bash
-# Targeted: check edges between specific facts
 curl -X POST "https://api.scipot.ai/pots/{pot_id}/edges/detect" \
   -H "X-API-Key: $SCIPOT_KEY" \
+  -H "Content-Type: application/json" \
   -d '{
     "fact_ids": ["uuid-a", "uuid-b", "uuid-c"],
-    "include_constitution": false,
     "auto_save": true,
     "min_weight": 0.3
   }'
-
-# Exhaustive: every pair in the POT (expensive)
-curl -X POST "https://api.scipot.ai/pots/{pot_id}/edges/detect-intra" \
-  -H "X-API-Key: $SCIPOT_KEY"
 ```
 
-The exhaustive version is `n × (n-1) / 2` LLM calls. For a POT with 80 facts, that's 3,160 calls — roughly $0.25 and 10 minutes of wall time on GPT-4o-mini. Run it after large ingestions, on a schedule, or never — it's a deliberate operation, not a default.
+`fact_ids` are the facts to check (required), `auto_save` stores the edges it finds (default `false`: the response only lists them), and `min_weight` drops low-confidence edges (default 0.2). The cost is roughly `len(fact_ids) × number of axioms` LLM pair evaluations, and the tokens count against your monthly quota (`429 TOKEN_QUOTA_EXCEEDED` once it is spent). This endpoint compares facts with the Constitution only; there is no endpoint that compares every pair of facts in a POT.
 
 ## What CONTRADICTS means structurally
 
-`CONTRADICTS` is one of SciPot's five **epistemic edges** — typed relationships about how facts relate in terms of truth:
+`CONTRADICTS` is one of SciPot's eleven **edge types** (the `EdgeType` values the API returns, in lowercase). The first five are the epistemic edges, typed relationships about how facts relate in terms of truth, and only some of the eleven move a POT Score:
 
 | Edge type | Meaning | Score effect |
 |---|---|---|
 | `SUPPORTS` | A provides evidence for B | Boosts B (with diminishing returns) |
 | **`CONTRADICTS`** | **A disagrees with B** | **Flag only — never auto-resolve** |
+| `RESOLVED_CONTRADICTION` | A curator resolved a `CONTRADICTS` edge | None; the edge records the decision |
 | `REFINES` | A is a more precise/updated version of B | B inherits credibility, marked as refined |
 | `DERIVES_FROM` | A was inferred from B | A's ceiling is capped by B's score |
-| `IS_PART_OF` / `CONTAINS` | Structural composition | Component cannot exceed whole |
+| `IS_PART_OF` | Structural composition | Component cannot exceed whole |
+| `EXTENDS`, `CITES`, `RELATED_TO` | Structural links between facts | None |
+| `SUPERSEDES` | A replaces B: B is no longer the rule in force | None on B's score; answers mark B as superseded and rank it after the facts in force (see [Validity over time](/trust-mechanics/validity)) |
+| `RESTATES` | A repeats the values of B in another document | None; it is not independent support, and it cancels any `SUPPORTS` edge between the two |
 
 Every detected edge has a `weight` (0.0–1.0) representing the strength of the relationship, plus structured `provenance` (which method detected it: LLM, deterministic-rule, manual, etc.).
 
@@ -165,10 +186,12 @@ You can tune the thresholds per POT. Healthcare or legal POTs might run a tighte
 The resolution flow is anchored to the **CONTRADICTS edge** itself, not a separate review record. Each curator submits a **stance** on the edge (their proposed resolution); once an authoritative stance lands, the edge can be resolved.
 
 <Note>
-The stances / resolve surface is currently **experimental** — the response shape may evolve. Endpoints below are the real production paths under v0.2.0.
+The stances / resolve surface is currently **experimental** — the response shape may evolve. The endpoints below are the production paths.
 </Note>
 
 ### Submit a stance on the contradiction
+
+A stance is a registered contributor's opinion on which fact is right. `contributor_id` is the UUID of a contributor registered in the workspace (`POST /integrator/workspaces/{workspace_id}/contributors`).
 
 ```bash
 curl -X POST "https://api.scipot.ai/pots/{pot_id}/edges/{edge_id}/stances" \
@@ -176,29 +199,43 @@ curl -X POST "https://api.scipot.ai/pots/{pot_id}/edges/{edge_id}/stances" \
   -H "X-Workspace-ID: $SCIPOT_WORKSPACE" \
   -H "Content-Type: application/json" \
   -d '{
-    "position": "keep_a",
-    "rationale": "Fact A is from the 2026 CFO-approved memo; Fact B is from a 2024 sales playbook that predates the policy change.",
-    "curator_id": "user_cfo_001"
+    "stance": "confirm_a",
+    "contributor_id": "'"$CONTRIBUTOR_ID"'",
+    "notes": "Fact A is from the 2026 CFO-approved memo; Fact B is from a 2024 sales playbook that predates the policy change."
   }'
 ```
 
-Common `position` values:
+`stance` is one of:
 
-- `"keep_a"` / `"keep_b"` — one fact stays, the other is demoted.
-- `"refine"` — both are true in different scopes; the system rewrites them with qualifiers and adds `REFINES` edges to a parent claim.
-- `"defer"` — neither is authoritative yet; both demoted (typically to `HYPOTHESIS`) until further input.
+- `"confirm_a"` / `"confirm_b"` — the contributor believes the fact the edge starts from (A, `from_id`) or the one it points to (B, `to_id`) is correct.
+- `"dismiss"` — the contradiction is not real or not relevant.
+
+A stance applies a small score change to both facts, weighted by the contributor's expertise (the response lists it in `score_impact`).
 
 ### Finalise the resolution
 
-Once enough authoritative stances are in (single-Curator setups: one stance is enough), resolve the edge:
+Resolve the edge with a `resolution_type`:
 
 ```bash
 curl -X POST "https://api.scipot.ai/pots/{pot_id}/edges/{edge_id}/resolve" \
   -H "X-API-Key: $SCIPOT_KEY" \
-  -H "X-Workspace-ID: $SCIPOT_WORKSPACE"
+  -H "X-Workspace-ID: $SCIPOT_WORKSPACE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "resolution_type": "confirmed_a",
+    "contributor_id": "'"$CONTRIBUTOR_ID"'",
+    "notes": "Confirmed with Finance: the 2026 memo is the current policy."
+  }'
 ```
 
-The chosen stance is applied: the loser fact is demoted (`level` drops, a `superseded_by` edge points to the winner), the CONTRADICTS edge is marked `resolved`, and a `CurationRecord` entry captures the action.
+| `resolution_type` | Effect |
+|---|---|
+| `confirmed_a` / `confirmed_b` | The confirmed fact gains 0.08 and the other loses 0.10. |
+| `both_valid` | Both facts are valid in different contexts. No score change. |
+| `needs_update` | A source document needs updating. Both facts are flagged for review. |
+| `dismissed` | False positive. The edge weight goes down. |
+
+The edge changes type from `contradicts` to `resolved_contradiction`, so `GET /pots/{pot_id}/edges?type=contradicts` stops listing it and queries stop showing it as an active contradiction. `DELETE /pots/{pot_id}/edges/{edge_id}/resolve` reverts it: the edge is `contradicts` again and the score changes are undone. Stances stay as evidence.
 
 ### Inspect stances on an edge (audit + reasoning)
 
@@ -208,7 +245,7 @@ curl "https://api.scipot.ai/pots/{pot_id}/edges/{edge_id}/stances" \
   -H "X-Workspace-ID: $SCIPOT_WORKSPACE"
 ```
 
-Returns every stance ever submitted on this edge, with curator IDs, timestamps, and rationale — useful for audits months later.
+Returns every stance submitted on this edge, with contributor IDs, timestamps and notes — useful for audits months later.
 
 ### Revert a resolution
 
@@ -224,15 +261,15 @@ Demotions are undone; the edge returns to `flagged_for_review`. The revert is it
 
 ### Finding open contradictions
 
-There's no dedicated "queue" endpoint — instead, list edges with `type=CONTRADICTS` and filter unresolved:
+There's no dedicated "queue" endpoint — instead, list edges with `type=contradicts`. Resolving an edge changes its type to `resolved_contradiction`, so what this lists is what is still open:
 
 ```bash
-curl "https://api.scipot.ai/pots/{pot_id}/edges?type=CONTRADICTS&resolved=false" \
+curl "https://api.scipot.ai/pots/{pot_id}/edges?type=contradicts" \
   -H "X-API-Key: $SCIPOT_KEY" \
   -H "X-Workspace-ID: $SCIPOT_WORKSPACE"
 ```
 
-Combine with priority logic (Constitution = critical, score ≥ 0.70 = high) in your own client to build a curator dashboard.
+Combine with priority logic of your own (Constitution = critical, score ≥ 0.70 = high) to build a curator dashboard.
 
 ## How agents should handle contradictions
 
@@ -244,7 +281,7 @@ When your agent queries a SciPot POT and the response includes `contradictions_f
 const result = await scipot.synthesize({ query, include_epistemic_briefing: true });
 const answer = result.answer;
 const caveats = result.contradictions_found.length > 0
-  ? `\n\n⚠️ Note: this answer involves unresolved sources. ${result.epistemic_briefing.limitations.join(' ')}`
+  ? `\n\n⚠️ Note: this answer involves unresolved sources. ${result.epistemic_briefing.contradictions.join(' ')}`
   : '';
 return answer + caveats;
 ```
@@ -254,12 +291,18 @@ return answer + caveats;
 ```typescript
 const result = await scipot.synthesize({ query, include_epistemic_briefing: true });
 
-if (result.contradictions_found.some(c => c.priority === 'critical' || c.priority === 'high')) {
+const strong = new Set(
+  result.facts_used
+    .filter(f => f.level === 'VERIFIED' || f.level === 'CONSTITUTION')
+    .map(f => f.fact_id)
+);
+
+if (result.contradictions_found.some(c => strong.has(c.fact_id_a) || strong.has(c.fact_id_b))) {
   return {
     answer: null,
     deferred: true,
     reason: 'Unresolved contradiction on canonical sources. Escalating to human review.',
-    review_ids: result.contradictions_found.map(c => c.review_id)
+    contradictions: result.contradictions_found.map(c => [c.fact_id_a, c.fact_id_b])
   };
 }
 
@@ -277,7 +320,7 @@ You're trading a small amount of complexity (a review queue, a per-POT contradic
 - Your knowledge base will not silently lose established knowledge when an LLM hallucinates a contradictory fact.
 - You can audit "what we believed about X on date Y" and get a real answer.
 
-That is the cost of trust. And on the other side of that cost is the only memory layer that lets you put AI agents in production on consequential work without losing sleep over what they might quietly invent.
+That is the extra work. In return, an agent that answers from a POT can show which facts it used, where each one came from and where the sources disagree, so a person can catch a wrong answer before anyone acts on it.
 
 ---
 

@@ -1,6 +1,6 @@
 # scipot-docs
 
-Developer documentation for **SciPot** — the trust layer between your data and AI Agents.
+Developer documentation for **SciPot**, which extracts facts from your documents, keeps the source of each one, and shows where sources contradict each other.
 
 Published at **[docs.scipot.ai](https://docs.scipot.ai)**.
 
@@ -11,11 +11,10 @@ Hosted on [Mintlify](https://mintlify.com), auto-deployed from this repository.
 ## What's here
 
 - **Welcome / hero** — what SciPot is, who it's for, what makes it different.
-- **Big Picture** — why SciPot exists, how it's different from vector DBs / memory layers / OpenAI File Search, when to use it (and when not to).
+- **Big Picture** — why SciPot exists, how it's different from managed RAG, vector databases and memory for agents (dated December 2026), when to use it (and when not to).
 - **Get Started** — Quickstart (curl + JavaScript + Python end-to-end) and authentication.
 - **Guides** — task walkthroughs: writing a Constitution, extraction with context attachments, extraction profiles, extraction preview, fact-level PII.
 - **Trust Mechanics** — POT Score & Provenance, Constitution, Curators, Contradiction Detection. The moat, explained.
-- **Comparisons** — honest tradeoffs vs Mem0, Zep, and OpenAI File Search.
 - **Release notes** — the API changelog: every user-visible change, newest first.
 - **API Reference** — Introduction, API Surface, Errors, Versioning + auto-imported reference from [api.scipot.ai/openapi.json](https://api.scipot.ai/openapi.json).
 
@@ -57,7 +56,6 @@ scipot-docs/
 ├── big-picture/                    # Why / How different / When to use
 ├── get-started/                    # Quickstart, Authentication
 ├── trust-mechanics/                # POT Score & Provenance, Constitution, Curators, Contradictions
-├── comparisons/                    # vs Mem0 / Zep / OpenAI File Search
 ├── api-reference/                  # Introduction, API Surface, Errors, Versioning
 ├── guides/                         # Constitution, context attachments, extraction profiles, preview, PII
 ├── changelog.mdx                   # Release notes — one entry per API version

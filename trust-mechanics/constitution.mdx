@@ -15,7 +15,7 @@ You don't argue with the Constitution; you change it deliberately, or you accept
 You set the Constitution when you create a POT:
 
 ```bash
-curl -X POST "https://api.scipot.ai/pots/from-json" \
+curl -X POST "https://api.scipot.ai/pots" \
   -H "X-API-Key: $SCIPOT_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -24,11 +24,11 @@ curl -X POST "https://api.scipot.ai/pots/from-json" \
     "description": "Canonical engineering knowledge for the Acme team.",
     "domain": "software-engineering",
     "constitution": [
-      "Acme is a B2B SaaS company. Decisions are evaluated by their impact on enterprise customers first.",
-      "We optimize for correctness over cleverness. A 10-line obvious fix beats a 200-line abstraction.",
-      "Production incidents are post-mortemed within 5 business days. Post-mortems are blameless and outcome-focused.",
-      "We do not use customer data for model training. Ever.",
-      "Architecture decisions are documented as ADRs. ADRs supersede Slack threads."
+      { "content": "Acme is a B2B SaaS company. Decisions are evaluated by their impact on enterprise customers first." },
+      { "content": "We optimize for correctness over cleverness. A 10-line obvious fix beats a 200-line abstraction." },
+      { "content": "Production incidents are post-mortemed within 5 business days. Post-mortems are blameless and outcome-focused." },
+      { "content": "We do not use customer data for model training. Ever." },
+      { "content": "Architecture decisions are documented as ADRs. ADRs supersede Slack threads." }
     ]
   }'
 ```

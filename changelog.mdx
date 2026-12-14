@@ -6,6 +6,8 @@ description: "Every user-visible change to the SciPot API, in reverse chronologi
 
 This page is the public record of the API's releases and is updated on every release. `GET /health` and `/openapi.json` report the version that is serving you.
 
+Releases with no change you can see, such as dependency updates and infrastructure work, are not listed here, so version numbers can skip.
+
 <Note>
 **Pre-1.0 versioning.** While the API is below `1.0.0`, minor version bumps (`0.x.0`) MAY include breaking changes. We always document them here, but consumers should pin to a known-good minor version. Once the API stabilises, we'll cut `1.0.0` and adopt strict SemVer (breaking changes only in major bumps). See [Versioning](/api-reference/versioning) for the full policy.
 </Note>
@@ -15,6 +17,401 @@ This page is the public record of the API's releases and is updated on every rel
 ## Unreleased
 
 _Changes in flight on `main` but not yet tagged._
+
+---
+
+## 0.7.111.4 — 2026-12-03
+
+_Search vectors moved to a new store._
+
+### Changed
+
+- **The vector index behind search now uses a new store.** Requests and responses do not change.
+
+---
+
+## 0.7.108.0 — 2026-10-25
+
+### Fixed
+
+- **A plural acronym at the end of a sentence in a POT's manual `about` text** (for example `KPIs.`) was refused as a name. It is now accepted. A capitalised word after a sentence's first, or an all-capitals word of four letters or more that is not a known acronym, is still refused.
+
+---
+
+## 0.7.107.0 — 2026-10-25
+
+_One request for everything needed to answer a question._
+
+### Added
+
+- **`POST /pots/{pot_id}/ask-context`** takes the body of `/search` plus `language` and `limits` (`counterparts`, `gaps`, `curations`). It returns each section with the body of its standalone route: `pot`, `search` (without content), `facts`, `edges`, `counterparts`, `supersedes`, `source_types`, `documents`, `curations` and `gaps`. `gaps` lists the POT's open, reopened and routed gaps whose question is close to this one. `documents` carries title, URL, type and this POT's date and authority, never the text.
+- **Partial answers.** A section whose reads fail is named in `meta.partial` and the rest is still answered. The request fails only when the search fails.
+- **Rate limit.** An ask-context counts as one request of the integrator's global window. It has no window of its own.
+
+---
+
+## 0.7.106.0 — 2026-10-25
+
+_Each POT says what it knows._
+
+### Added
+
+- **`about` on a POT:** `{text, source: generated|manual, updated_at, suggestion_pending}`. It appears in `GET /pots/{id}`, `GET /pots`, both by-slug lookups and `PATCH /pots/{id}`. It is separate from `description`, which is unchanged.
+- **`GET /pots/{id}/about`** adds `language` and the top 15 `themes`.
+- **`PATCH /pots/{id}/about`** takes the owner's `text` or `{"source": "generated"}`. A text that fails validation is `422` `ABOUT_INVALID` with `why`. A request for `generated` that conflicts with an edit made in the meantime is `409`.
+- **How it is kept up to date.** After each completed ingestion, a generated `about` is refreshed from the themes of the new document. This happens only while the workspace has token quota. A manual text is never rewritten: when the engine would change it, `suggestion_pending` is set instead.
+- **Existing POTs.** There is no backfill: a POT gets its first text with its next document.
+
+---
+
+## 0.7.105.0 — 2026-10-24
+
+### Fixed
+
+- **A copy that the extraction split into several facts is now caught as a restatement.** Each part alone repeats only a piece of the stored fact, so before this release nothing was linked and the copy counted as independent support. Facts from the same sentence of one document are now judged together against the stored fact. When the verdict is `restates` or `duplicate`, each member gets a `restates` edge marked `partial`, with reason `passage_group`.
+- **A partial restatement joins no restates chain.** It never removes support between two stored facts. It still never counts as support itself.
+
+### Added
+
+- **`partial`** on `restates` edges (absent unless true) and on `restated_by` items (`false` for a whole restatement). `restates` on a fact names a whole restatement before a partial one.
+
+---
+
+## 0.7.104.0 — 2026-10-24
+
+### Added
+
+- **`restates_all`** on the items of `GET /pots/{pot_id}/facts/{fact_id}`, `/with-edges`, `/search`, `/query` and `/synthesize`: every target of the fact's live `restates` edges, up to 20. `restates` is unchanged and still names the single most confident target.
+- **`shared_figures` and `similarity`** on edges: how many figures both texts give, and the higher of the pair's wording and meaning similarity (0-1). Every response that returns edges carries both fields. They are `null` on edges that are not `restates` edges and on `restates` edges written before this release.
+
+---
+
+## 0.7.103.0 — 2026-10-24
+
+### Fixed
+
+- **A short fact is stored instead of dropped.** The quality filter now keeps statements of 4 words or more (it dropped everything under 8). The 50-word ceiling and the pronoun check are unchanged.
+
+### Added
+
+- **`extraction_audit.filtered` and `filtered_by_reason`** (`too_short`, `too_long`, `ambiguous_pronoun`): the statements the filter dropped, on every job and on `/extract/preview`. They are not part of `total_extracted`.
+- **`result.detail` and `result.detail_code`** when a completed job stored no fact: `all_filtered`, `no_facts_found`, `all_withheld` or `all_duplicates`. Both are `null` when facts were stored and on partial jobs. `detail_code` may gain values, so show `detail` for a code you do not know.
+
+---
+
+## 0.7.102.0 — 2026-10-24
+
+_Deleting a POT deletes its documents._
+
+### Fixed
+
+- **`DELETE /pots/{id}` now deletes the POT's documents.** Before, the POT's facts, gaps and vectors were deleted and the documents extracted into it stayed. A document that no other live POT names is deleted whole: the row, the original, the Markdown, its context attachments and its storage quota. A document another live POT names stays, and only the deleted POT's records are removed from it.
+- **The POT's tag-index entries are deleted with it.**
+- **A failed vector delete is no longer ignored.** It answers `503` with the POT still there, and `DELETE` again resumes.
+
+### Changed
+
+- **`DELETE /pots/{id}` can answer `503` with `Retry-After`** where it used to answer `204` with embeddings or documents left behind. A retry resumes. It can take longer on a POT with many documents.
+- **`X-Cleanup-Incomplete`.** A `204` can carry this header, naming `vectors` or `documents`, when a final cleanup step failed after the POT was gone. `DELETE /documents` is unchanged.
+
+---
+
+## 0.7.101.0 — 2026-10-24
+
+### Fixed
+
+- **Candidates by meaning now run on SciPot Cloud.** Deduplication compared wording alone, so paraphrases of a stored fact were stored as new facts and no `restates` edge was written. Paraphrases are now found and judged.
+
+---
+
+## 0.7.100.0 — 2026-10-24
+
+_Restatements are not independent support._
+
+### Added
+
+- **A fourth near-duplicate verdict, `restates`:** the fact states the same values as a stored one, in another document that reports, quotes or relies on it. The fact and its source are kept, and a `restates` edge (B to A) is saved with `confidence`, `detected_by: "near-duplicate-judge"` and a new `judge` field. A `duplicate` verdict below the confidence threshold between facts not known to share a document is now kept as `restates` with `reason: "low_confidence"` instead of being discarded.
+- **Reads show restatements.** Items of `GET /pots/{pot_id}/facts/{fact_id}` (and `.../with-edges`), `/query`, `/search` and `/synthesize` carry `restated_by` on the restated fact (`[{fact_id, document_id, source_type, document_date, locator}]`) and `restates` on the fact that repeats it. A read that fails or takes over 2 s leaves both empty. A curator's `rejected` restates edge links nothing.
+- **Audit fields.** `extraction_audit.near_duplicates_restates` counts the kept restatements. `near_duplicates_kept[]` rows gain `cosine` and `found_by` (`wording`, `meaning`, `both`). `extraction_audit.semantic_candidates` reports `status`, `threshold`, `top_k`, `pairs_added` and `errors`.
+
+### Changed
+
+- **Scoring ignores restatements.** A `restates` edge moves no score. A `supports` edge between two facts that a `restates` edge links is ignored in both directions. Facts linked by `restates` edges, transitively, form one chain that counts as one source.
+- **A `restates` edge takes back support already added.** A `restates` edge created with `POST /edges` after a `supports` edge had lifted a fact puts the fact back to its baseline plus the support that still counts.
+- **Scores are rebuilt from a baseline without curations,** and active curations are applied again afterwards. Support that facts give each other through `POST /edges` is no longer dropped by the next ingestion, re-propagation or document deletion. Facts curated before this release may have their curation counted twice after the next ingestion or recomputation in their POT.
+
+---
+
+## 0.7.99.0 — 2026-10-24
+
+### Added
+
+- **`DELETE /knowledge-gaps/{gap_id}`** deletes a gap for good: its question text, context, requester, answers, history and idempotency key, so the same question asked again records a new gap. `dismissed` stays a separate transition that keeps everything. With `?unanswered_only=true` the delete happens only while nobody has answered, and answers `409` otherwise. `404` for a gap outside the workspace or already gone.
+
+### Changed
+
+- **`DELETE /pots/{pot_id}` deletes the POT's knowledge gaps,** in every state, before the POT. A storage failure is `503` and the POT stays; `DELETE` again resumes.
+- **`DELETE /integrator/workspaces/{workspace_id}`** deactivates the workspace and then deletes all of its knowledge gaps. It stays a soft delete of the workspace and its POTs. A storage failure is `503`, the workspace stays inactive, and `DELETE` again resumes. A storage failure reading the workspace is now `503`, not `404`.
+- **A transition or an answer to a gap deleted in the meantime answers `404`** (it was `409` or `500`).
+- Gaps whose POT or workspace was deleted before this version are not touched.
+
+---
+
+## 0.7.98.0 — 2026-10-23
+
+_Personal data is anonymised by default on SciPot Cloud._
+
+### Changed
+
+- **Facts written by document extraction, contributions and episodes have personal data replaced** with placeholders such as `{EMAIL}` and `{PHONE}`. Covered: emails, phones, IBANs, cards, Spanish IDs (company CIFs included) and IPv4 addresses. This applies to the fact, its passage (`location.source_text`) and a contribution's `basis_quote`. Every such fact carries `pii.coverage: "partial"`, because names and addresses are not detected.
+- **Not covered:** `POST /pots/{pot_id}/facts/import` and axioms (`POST /pots/{pot_id}/constitution/facts`, POT creation) store facts as given. Names are not masked, and the source document is stored verbatim. Facts stored before this version are not rewritten.
+
+### Fixed
+
+- **A phone number or IP address at the end of a sentence was not masked.** It is now. A match no longer masks the head of a number and leaves its tail visible.
+- **A dotted quad after a version label** (such as `v1.2.3.4`) is no longer read as an IP address.
+- **Spanish phone groupings** such as `612 34 56 78` and `91 234 56 78`, with spaces or hyphens, are masked. So is a phone glued to an abbreviation (`Tel.612345678`).
+- **Known behaviour:** a number grouped with full stops (as in `612.345.678`) is not read as a phone, so large figures grouped that way are not masked. An undotted 9-digit figure starting with 6-9 is still read as a phone.
+
+---
+
+## 0.7.97.0 — 2026-10-23
+
+### Added
+
+- **`basis_quote` on `POST /pots/{pot_id}/facts/contribute`:** optional, up to 1000 characters after trimming; blank is the same as omitted. It records what the person said, as they said it. It is stored on `provenance.sources[0].basis_quote` of every fact the contribution creates and comes back wherever the fact's provenance is read.
+- **It is a citation, not evidence.** The POT Score, level, `endorsed` floor and tentative band are the same with and without it, and it adds no source. It goes through the same personal-data policy as the fact text.
+- **Idempotency:** the same idempotency key with a different `basis_quote` is `409` `IDEMPOTENCY_KEY_REUSED`. A contribution sent without it behaves as before.
+
+---
+
+## 0.7.96.0 — 2026-10-23
+
+### Fixed
+
+- **Authentication cost no longer grows with the number of workspaces an integrator has created.** Every request read a list of all of them. Creating a workspace is now one write to its own item, so two creations at once, or a creation and a billing update, can no longer lose a workspace or write an older plan back.
+
+---
+
+## 0.7.95.0 — 2026-10-21
+
+### Fixed
+
+- **The limit of 10 active constitution axioms holds under concurrent writes.** `POST /pots/{id}/constitution/facts` and `PATCH …/constitution/facts/{id}` check it atomically. At the limit, an addition is `400` `Maximum 10 active constitution axioms reached` and a reactivation is `409`. After repeated lost races, or when storage cannot be reached, the write answers `503`: retry.
+- **Adding an axiom no longer rewrites the others.** An axiom switched off in the meantime no longer comes back active.
+
+---
+
+## 0.7.94.0 — 2026-10-17
+
+### Changed
+
+- **`DELETE /pots/{pot_id}/facts/{fact_id}` refuses a fact that other live documents are recorded as copies of.** It answers `409` `FACT_HAS_COPIES` with `{code, message, fact_id, pot_id, copies: [{document_id, filename}] (at most 50), copies_total, truncated, fix}` and changes nothing. `fix` suggests disapproving the fact with `POST .../curate` if it is false. `force=true` deletes it as before and drops its copy records. A fact nobody copied deletes as always.
+
+---
+
+## 0.7.93.0 — 2026-10-17
+
+### Changed
+
+- **A document fact that repeats a capped contribution is now kept.** A capped contribution is one that is unendorsed (`endorsed=false`) or tentative. Deduplication used to discard the document's fact and the information was lost. The fact is kept with its own score, and a `supports` edge (weight 0.9, `detected_by: deduplication`) links it to the contribution. The edge never lifts the contribution past its ceiling. A copy of any other stored fact is still discarded.
+
+---
+
+## 0.7.92.0 — 2026-10-17
+
+### Changed
+
+- **Unendorsed contributions stay INFERRED.** `POST /pots/{pot}/facts/contribute` with `endorsed=false` now scores `0.45 + relevance × 0.14`, at most 0.59. Before it was `0.55 + relevance × 0.30`, up to 0.85. Edge propagation and contradiction boosts never lift such a fact past 0.59 either. An approval by a curator with Manage permission can still put it higher.
+- **`endorsed=true` is unchanged:** floored at a POT Score of 0.85. Facts already stored keep their score.
+
+---
+
+## 0.7.91.0 — 2026-10-17
+
+### Fixed
+
+- **POT Score propagation keeps curations.** A curation (`POST /pots/{pot_id}/facts/{fact_id}/curate`) was dropped whenever an edge moved the curated fact. A curated fact's score is now its baseline plus edges plus its curation, so a curation is neither lost nor added twice. Premises and supersession read curated scores. Example: a premise at 0.70 + 0.20 and a derived fact at 0.80 + 0.05 give 0.85 for the derived fact; a document delete's recalculation gave 0.68.
+- **Re-propagation also takes curations into account** (`POST /pots/{pot_id}/propagate`, a weight change, an axiom switched off). Ingestion, document deletion and re-propagation now give a curated fact the same score.
+
+---
+
+## 0.7.90.0 — 2026-10-17
+
+### Added
+
+- **Duplicate by text up to whitespace.** `POST /documents/upload` of a Markdown or text file that names no original is refused with `409` `DOCUMENT_DUPLICATE`, `duplicate_of: "normalized_text"` and the stored `document_id`. This applies when a stored document of the workspace has the same text after Unicode NFC, BOM, line-end and whitespace normalisation. Words, case and punctuation still count. Identical bytes still answer `duplicate_of: "content"`. Converted files and uploads with `original_sha256` are unchanged. Documents stored before this release are not compared.
+- **`Document.normalized_text_hash`**, also on the document list items.
+
+---
+
+## 0.7.88.0 — 2026-10-17
+
+_A repeal cannot override a rule._
+
+### Added
+
+- **A repeal (`supersedes`) whose replacing fact would contradict an active `fact` or `rule` axiom no longer applies on its own.** It is saved `pending` and waits for a curator. The check runs at detection (ingestion and `POST /pots/{pot_id}/edges/detect` with `auto_save`) and again when the repeal is read, so repeals stored before this release are covered. A curator's `validated` on the repeal, or rejecting or resolving the contradiction, lifts the block.
+- **`Edge.axiom_conflict`** lists the axioms involved and **`Edge.axiom_hold`** gives the reason: `conflict`, or a second value that means the check could not run to completion, so the repeal is held rather than applied (the values are listed in the OpenAPI schema).
+- **A contradiction between the replacing fact and the axiom is stored `pending`,** with the justification. It moves the fact's POT Score through the existing constitution-contradiction rule.
+
+### Changed
+
+- **`blocked_supersedes`** (in `/query`'s edge context and `GET /pots/{pot_id}/edges`) has a new `reason`, `axiom_conflict`, with the axioms in a new `axiom_conflict` field. `pending_supersedes` items carry `axiom_conflict` when the veto held the repeal. A reader that does not know the reason can treat it as a generic pending decision.
+- **When the conflicts cannot be read,** `/query`, currency and `GET /pots/{pot_id}/facts/{fact_id}` retire nothing, and `GET /pots/{pot_id}/edges` answers `503`.
+- **Re-detecting an edge updates the stored one.** A contradiction found against an axiom updates the stored edge and keeps a curator's status, instead of creating a second edge.
+
+---
+
+## 0.7.86.0 — 2026-10-17
+
+### Fixed
+
+- **A fact's passage is the document's own text, in its own language.** Extraction now asks for the sentence a fact comes from, copied as written, and checks it against the document. In a brain in one language fed a document in another, facts used to lose their passage; they now keep the original.
+- **Page numbers are back for PDFs.** One-page PDFs, PDFs converted as forms, plain text and `content` uploads still have no page.
+- **Plain-text documents without `#` headings get sections** from lines such as `N. Title`, `N.N Title` and `Artículo N`.
+- **Backslash escapes added by Google Docs Markdown export** (before a full stop or a hyphen) are removed before indexing and extraction, so passages and `section_path` read clean.
+- **Matching a passage to a fact ignores stopwords and compares by stem** (Spanish, English, Catalan).
+
+---
+
+## 0.7.85.0 — 2026-10-17
+
+### Added
+
+- **`JobResult.contradictions_created`, `supersedes_created` and `clash_sample`.** The first two count new pairs of facts the job created and kept. A replacement counts only when approved (`auto-approved` or `validated`). `clash_sample` lists up to 10 pairs `{new_fact_id, other_fact_id, relation, new_fact_role}`, replacements first. `new_fact_role` is `replaces`, `replaced` or `contradicts`. The same fields are on the `contribution-edges` job. They are `0` and `[]` on older jobs.
+
+---
+
+## 0.7.84.0 — 2026-10-17
+
+### Added
+
+- **`JobResult.phase_timings_ms`:** milliseconds per phase of the job (context, tables, chunking, extraction, building_facts, pii, dedup, persisting, indexing, edges). Empty on older jobs.
+
+### Changed
+
+- **Two facts of the same document are not a contradiction unless one states a change.** Such a pair is kept as `complementary` with reason `same_document` and is not sent to the contradiction detector. Wording that says something changed (such as `now` or `no longer`, in any supported language), in either fact or in its passage, keeps the pair as before. A confident `duplicate` still discards. Contributions and `/ingest` text are unchanged.
+- **The contradiction detector reads each fact's passage** (`location.source_text`). Instalments of one payment, components of one total and items of one list are named as not contradicting each other.
+
+---
+
+## 0.7.83.0 — 2026-10-17
+
+### Added
+
+- **A discarded copy is recorded.** When deduplication discards a fact as a copy of a fact already stored in the POT, the new document is recorded as a copy of that fact. A copy is not a source and not support: the fact, its score and its level do not change.
+- **Deleting a document whose facts another live document holds as copies is refused:** `409` `DOCUMENT_FACTS_HELD_ELSEWHERE` with `{code, message, document_id, blocking_total, blocking_pairs_total, blocking: [{fact_id, pot_id, document_id, kind}] (at most 50), blocking_documents (at most 50), truncated}`. Delete the other documents or those facts first. A copy whose document is gone does not block.
+- **Concurrent deletes.** A second `DELETE /documents/{id}` while one is running is `409` `DOCUMENT_BEING_DELETED`. A cascade that stalls past five minutes and loses its mark stops with `409` `DOCUMENT_DELETION_INTERRUPTED`. Retry.
+- **`PotDeletionDetail.copies_removed`.** Deleting a single fact stays allowed and drops its copy records.
+
+### Fixed
+
+- **Deduplication now compares against the facts already stored in the POT after a deploy.** Before, a document re-uploaded in another format, or the same minutes with an extra line break, was compared against nothing and each fact was stored again. A failed read of that context now fails the job, instead of deduplicating against an empty context.
+
+### Changed
+
+- **`DeletionResult.vector_cleanup_errors` and `PotDeletionDetail.vectors_delete_failed` are removed from the DELETE response.** A failed embedding delete is now `503`.
+- **Storage connection failures on these reads and writes answer `503` with `Retry-After`,** not `500`.
+
+---
+
+## 0.7.82.0 — 2026-10-17
+
+_A POT reads its own date for a shared document._
+
+### Changed
+
+- **Breaking:** `PATCH /documents/{id}` with `original_date` now requires `pot_id`. Without it the request is refused with `422` `POT_ID_REQUIRED`, and nothing is written, the other fields of that PATCH included. A shared document has a date in each POT. To date several POTs, send one PATCH per `pot_id`. The PATCH no longer changes the document's own `original_date`. An empty `original_date` with `pot_id` leaves that POT with no date.
+- **A POT no longer falls back to the document's `original_date`.** A POT without its own entry has no date: `valid_from` is `null` unless `effective_from` is set, and `source_date` and `source_date_basis` are `null` on `/search` and `/query`.
+- **The first POT adopts the upload's date.** `extract-from-document` without `original_date`, for the first POT to take the document in, stores the document's `original_date` as that POT's own. `/ingest` stores the source's date as the POT's own.
+
+### Fixed
+
+- **A POT sharing a document with another POT no longer inherits the other's date** in extraction, `valid_from` or `source_date`.
+- **`PATCH /documents/{id}` with `effective_from`, `original_date` and a `pot_id`** whose POT holds the document only through facts now recomputes that POT's facts too.
+
+---
+
+## 0.7.80.0 — 2026-10-16
+
+### Added
+
+- **`Document.pot_original_dates`:** POT id to date, `{}` by default. The document's date in a POT is that POT's entry, else `original_date`.
+- **`PATCH /documents/{id}` with `pot_id` and `original_date`** stores that POT's own date and recomputes `valid_from` in that POT only. The document's `original_date` and every other POT's facts are left as they are. An empty `original_date` with `pot_id` clears the POT's date. `404` `POT_NOT_FOUND` and `422` `DOCUMENT_NOT_IN_POT` as for a scoped source type. Without `pot_id` it behaves as before and also clears `pot_original_dates`.
+- **`pot_id` on `POST /documents/upload`** (query, with `original_date`): the first upload's date is also that POT's own. A `409` duplicate writes nothing.
+- **`original_date` on `POST /pots/{pot_id}/extract-from-document`** dates the document in that POT before the job is queued.
+
+### Changed
+
+- **Re-extraction cites the document's date in its POT,** and `source_date` of `/search` and `/query` answers the date of the POT read.
+- **A storage failure while recomputing validity** after `original_date` on `extract-from-document` answers `503` with `Retry-After`.
+
+---
+
+## 0.7.79.0 — 2026-10-16
+
+### Changed
+
+- **Near-duplicates are judged before anything is discarded.** A new fact at least 85% alike to a stored fact or axiom (90% to an earlier fact of the same document) used to be discarded unless a fixed list of differences found a change. Weekdays were not on it, so a fact about a meeting on Tuesday was lost as a copy of the same fact about Monday. Each similar pair now gets one verdict:
+  - `duplicate` at confidence 0.8 or above: discarded as a copy (`discarded_facts[].duplicate_of_id`, new `decision_confidence`). A copy adds no source and no support.
+  - `contradiction`: kept, and the pair goes to the contradiction detector.
+  - `complementary`: kept as any new fact.
+  - No verdict, or no judge: kept, and the pair goes to the detector. It is never discarded.
+- **The extraction preview runs no judge.** Its near-duplicates are listed as `undecided` with reason `no_judge`, and only identical text is discarded. A real ingestion may keep fewer facts.
+- **`extraction_audit`,** on jobs and on the extraction preview, lists the facts kept beside a similar one in `near_duplicates_kept` (`id`, `other_id`, `other_kind`, `relation`, `reason`, `confidence`, `similarity_score`), at most 100 rows. `near_duplicates_total`, `near_duplicates_by_relation`, `near_duplicates_by_reason` and `near_duplicates_unchecked` count them all.
+
+---
+
+## 0.7.77.0 — 2026-10-16
+
+### Changed
+
+- **`contract` joins the default source-type catalog** (Contrato / Contract / Contracte) at 0.60 with `priority` 3. The default order is now `law` 1, `convenio_colectivo` 2, `contract` 3, `politica_interna` 4, `actas_y_mails` 5, then `regulation`, `official_guidance`, `expert`, `press_note`, `secondary`, `web` (6 to 11).
+- **A POT with its own source-type list is untouched.** It gains no `contract`, and an extraction naming it there is `422` `SOURCE_TYPE_UNKNOWN`. The POT can add it with `POST`. No route or field changes.
+
+---
+
+## 0.7.75.1 — 2026-10-16
+
+### Fixed
+
+- **`PATCH /documents/{id}` with `source_authority` moved the document's facts in every POT** that shared the document. Correcting the type in one POT changed the others.
+
+### Added
+
+- **`pot_id` on `PATCH /documents/{id}`** (body, only with `source_authority`; alone it is `422`) scopes the change to that POT. The POT must exist in the workspace (else `404` `POT_NOT_FOUND`) and hold the document (else `422` `DOCUMENT_NOT_IN_POT`). The key must be an active type of that POT (`SOURCE_TYPE_UNKNOWN` or `SOURCE_TYPE_INACTIVE`). Nothing is written on a refusal. The document's own `source_authority` and its facts in other POTs stay as they are. A `PATCH` without `pot_id` sets the type in every POT, as before, and clears the per-POT map.
+- **`pot_source_authorities` on the document** (`GET /documents/{id}` and the PATCH response): POT id to the type that POT holds for the document. In that POT it wins over `source_authority`, and an `extract-from-document` into it that names no type applies it. Documents stored before read as `{}`.
+
+---
+
+## 0.7.75.0 — 2026-10-15
+
+_A default catalog of source types, and a document's source type that can change._
+
+### Changed
+
+- **The source-type template is now a catalog** (`/pots/{pot_id}/constitution/source-types`, read by every POT that never saved its own list): ten types in a preset order, `priority` 1 to 10, all at 0.60. They are `law`, `convenio_colectivo`, `politica_interna`, `actas_y_mails`, `regulation`, `official_guidance`, `expert`, `press_note`, `secondary` and `web`, labelled in es, en and ca. Before, seven keys weighed from 0.65 (`law`) to 0.42 (`web`), unranked.
+- **A POT with its own list is untouched.** Facts already extracted keep their score. An omitted `source_authority` still starts at 0.50.
+- **Limits grow.** A POT may have at most 15 active source types (12 before), and `priority` goes from 1 to 15 (9 before).
+
+### Added
+
+- **`source_authority` on the document** (`GET /documents`, `GET /documents/{id}`). `/ingest` stores `source.source_authority`. The first `extract-from-document` that names a type gives it to a document that has none. Documents stored before read as untyped.
+- **`extract-from-document` without `source_authority`** applies the document's own type when it is an active type of that POT. Otherwise facts start untyped at 0.50, as before.
+- **`PATCH /documents/{id}` takes `source_authority`** and moves the document's facts to it. The key must be an active type of every POT that holds the document's facts (else `422` `SOURCE_TYPE_UNKNOWN` or `SOURCE_TYPE_INACTIVE`, nothing written). The response carries `source_type_jobs`, one `repropagation` job per POT with trigger `document_authority`. Curated and endorsed facts are left exactly as they are. Sending the same type again queues the jobs again, and a queue that cannot take them answers `503` with the type already stored.
+- **`RepropagationJobResult`** gains `document_id` and `skipped_unknown_start` (`null` and `0` by default).
+
+---
+
+## 0.7.74.0 — 2026-10-15
+
+_Source type, source date and rank on results._
+
+### Added
+
+- **`priority` on a POT's source types** (`/pots/{pot_id}/constitution/source-types`): a whole number from 1 (highest rank) to 9, or `null` (unranked, the default). `POST` takes it, `PATCH` sets it and clears it with an explicit `"priority": null`, and `GET` returns it on every type. Anything else (0, 10, 1.5, `true`, `"3"`) is `422` naming `priority`, and nothing is stored. SciPot never reads it: no weight, POT Score, propagation or precedence rule uses it, and a `PATCH` that changes only the priority queues no recompute.
+- **`POST /pots/{pot_id}/search` and `POST /pots/{pot_id}/query`:** each result carries `source_authority`, `source_date` and `source_date_basis`. `source_authority` is the key the ingestion named as the fact's source type, `null` when it named none. `source_date` is the document's `original_date` when it has one, else when the document was stored; for a fact without a document it is the fact's own `created_at`. `source_date_basis` says which date it is: `original_date`, `created_at` or `fact_created_at`. `source_date` is `null` when the document cannot be read, and a failed date read never fails the search.
 
 ---
 

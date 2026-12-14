@@ -74,7 +74,7 @@ If you want "remember what the user said earlier in this thread" — that's sess
 
 ### 4. You're prototyping and setup time matters more than trust
 
-If you're hacking together a demo for a Friday investor pitch, SciPot's full setup (POT creation, Constitution authoring, ingestion, edge detection) is friction you don't need. OpenAI File Search will get you a working demo in 20 minutes.
+If you're hacking together a demo for a Friday investor pitch, SciPot's full setup (POT creation, Constitution authoring, ingestion, edge detection) is friction you don't need. File search in OpenAI's Responses API is a quick way to a working demo.
 
 **The honest reason:** SciPot's value is most visible in production, on real data, over months. In a 48-hour hackathon, that value won't have time to materialize.
 
@@ -96,7 +96,7 @@ SciPot's full power requires at least one Human Curator — someone who can writ
 ### "We're building a developer-facing AI agent that answers questions about our API"
 
 - **SciPot** if your API surface has multiple versions, deprecated endpoints, and edge cases where being subtly wrong is dangerous.
-- **OpenAI File Search** if your docs are clean, versioned, and you trust the LLM to handle disambiguation.
+- **File search in OpenAI's Responses API** if your docs are clean and versioned, and the model can handle disambiguation on its own.
 
 ### "We're building a customer support bot"
 

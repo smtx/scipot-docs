@@ -24,11 +24,11 @@ If you don't have an API key yet, see [Authentication & API Keys →](/get-start
   </Step>
 
   <Step title="Create your first POT">
-    A POT is a knowledge container with a Constitution (3–7 foundational axioms). The Constitution defines what's true in the domain and what falls outside it. Without it, the POT has no anchor.
+    A POT is a knowledge container with a Constitution: 3 to 10 foundational axioms, each an object with a `content` string. The Constitution defines what's true in the domain and what falls outside it. Without it, the POT has no anchor.
 
     <CodeGroup>
     ```bash curl
-    curl -X POST "$SCIPOT_BASE/pots/from-json" \
+    curl -X POST "$SCIPOT_BASE/pots" \
       -H "X-API-Key: $SCIPOT_KEY" \
       -H "X-Workspace-ID: $SCIPOT_WORKSPACE" \
       -H "Content-Type: application/json" \
@@ -38,16 +38,16 @@ If you don't have an API key yet, see [Authentication & API Keys →](/get-start
         "description": "Canonical engineering knowledge for the Acme team.",
         "domain": "software-engineering",
         "constitution": [
-          "Acme is a B2B SaaS company. Decisions are evaluated by enterprise customer impact first.",
-          "We optimize for correctness over cleverness.",
-          "Production incidents are post-mortemed within 5 business days. Post-mortems are blameless.",
-          "Architecture decisions are documented as ADRs. ADRs supersede Slack threads."
+          { "content": "Acme is a B2B SaaS company. Decisions are evaluated by enterprise customer impact first." },
+          { "content": "We optimize for correctness over cleverness." },
+          { "content": "Production incidents are post-mortemed within 5 business days. Post-mortems are blameless." },
+          { "content": "Architecture decisions are documented as ADRs. ADRs supersede Slack threads." }
         ]
       }'
     ```
 
     ```javascript fetch
-    const res = await fetch(`${SCIPOT_BASE}/pots/from-json`, {
+    const res = await fetch(`${SCIPOT_BASE}/pots`, {
       method: "POST",
       headers: {
         "X-API-Key": SCIPOT_KEY,
@@ -60,10 +60,10 @@ If you don't have an API key yet, see [Authentication & API Keys →](/get-start
         description: "Canonical engineering knowledge for the Acme team.",
         domain: "software-engineering",
         constitution: [
-          "Acme is a B2B SaaS company. Decisions are evaluated by enterprise customer impact first.",
-          "We optimize for correctness over cleverness.",
-          "Production incidents are post-mortemed within 5 business days. Post-mortems are blameless.",
-          "Architecture decisions are documented as ADRs. ADRs supersede Slack threads.",
+          { content: "Acme is a B2B SaaS company. Decisions are evaluated by enterprise customer impact first." },
+          { content: "We optimize for correctness over cleverness." },
+          { content: "Production incidents are post-mortemed within 5 business days. Post-mortems are blameless." },
+          { content: "Architecture decisions are documented as ADRs. ADRs supersede Slack threads." },
         ],
       }),
     });
@@ -82,7 +82,7 @@ If you don't have an API key yet, see [Authentication & API Keys →](/get-start
     }
 
     res = httpx.post(
-        f"{base}/pots/from-json",
+        f"{base}/pots",
         headers=headers,
         json={
             "name": "Acme Engineering Brain",
@@ -90,10 +90,10 @@ If you don't have an API key yet, see [Authentication & API Keys →](/get-start
             "description": "Canonical engineering knowledge for the Acme team.",
             "domain": "software-engineering",
             "constitution": [
-                "Acme is a B2B SaaS company. Decisions are evaluated by enterprise customer impact first.",
-                "We optimize for correctness over cleverness.",
-                "Production incidents are post-mortemed within 5 business days. Post-mortems are blameless.",
-                "Architecture decisions are documented as ADRs. ADRs supersede Slack threads.",
+                { "content": "Acme is a B2B SaaS company. Decisions are evaluated by enterprise customer impact first." },
+                { "content": "We optimize for correctness over cleverness." },
+                { "content": "Production incidents are post-mortemed within 5 business days. Post-mortems are blameless." },
+                { "content": "Architecture decisions are documented as ADRs. ADRs supersede Slack threads." },
             ],
         },
         timeout=30.0,
@@ -104,7 +104,7 @@ If you don't have an API key yet, see [Authentication & API Keys →](/get-start
     ```
     </CodeGroup>
 
-    Save the `id` field from the response. You'll use it as `{pot_id}` in every subsequent call.
+    The response is `201 Created` with the POT (`id`, `slug`, `workspace_id`, `name`, `description`, `domain`, `constitution`, `created_at`, `updated_at`). Save the `id` field. You'll use it as `{pot_id}` in every subsequent call. `400` means that slug already exists in the workspace, `422` an invalid Constitution (fewer than 3 or more than 10 axioms, or an empty `content`), and `429` that the workspace has reached its POT quota.
 
     ```bash
     export POT_ID="01971abc-..."
@@ -245,6 +245,7 @@ If you don't have an API key yet, see [Authentication & API Keys →](/get-start
         "partial": false,
         "errors": [],
         "facts_created": 4,
+        "facts_duplicated": 0,
         "facts_indexed": 4,
         "indexing_error": null,
         "edges_created": 2,
@@ -294,9 +295,9 @@ If you don't have an API key yet, see [Authentication & API Keys →](/get-start
     });
     const result = await res.json();
     console.log("Answer:", result.answer);
-    console.log("Confidence:", result.epistemic_briefing.confidence_level);
+    console.log("Average POT Score:", result.epistemic_briefing.certainty_summary.average_score);
     for (const fact of result.facts_used) {
-      console.log(`  [${fact.pot_score.toFixed(2)}] ${fact.content} (${fact.provenance.sources[0].title})`);
+      console.log(`  [${fact.pot_score.toFixed(2)}] ${fact.content} (${fact.provenance.sources[0].location})`);
     }
     ```
 
@@ -315,52 +316,81 @@ If you don't have an API key yet, see [Authentication & API Keys →](/get-start
     result = res.json()
 
     print("Answer:", result["answer"])
-    print("Confidence:", result["epistemic_briefing"]["confidence_level"])
+    print("Average POT Score:", result["epistemic_briefing"]["certainty_summary"]["average_score"])
     for fact in result["facts_used"]:
-        title = fact["provenance"]["sources"][0]["title"]
-        print(f"  [{fact['pot_score']:.2f}] {fact['content']} ({title})")
+        location = fact["provenance"]["sources"][0]["location"]
+        print(f"  [{fact['pot_score']:.2f}] {fact['content']} ({location})")
     ```
     </CodeGroup>
   </Step>
 
   <Step title="Read the receipt">
-    Here's what comes back. Notice what's *in* the response: an answer, the facts that produced it, their scores, where each came from, and an explicit briefing on the system's confidence.
+    Here's what comes back (trimmed). Notice what's *in* the response: an answer, the facts that produced it, their scores, where each came from, and an explicit briefing on the system's confidence.
 
     ```json
     {
       "answer": "Acme's payments-API retry policy is exponential backoff with jitter, max 5 attempts, 200ms base delay, 8s cap. This was set in ADR-2026-014 after a March 2026 outage caused by aggressive linear retries.",
       "facts_used": [
         {
-          "id": "01971...",
+          "fact_id": "01971...",
           "content": "Payments-API retry uses exponential backoff with jitter, max 5 attempts.",
-          "pot_score": 0.72,
-          "level": "SUPPORTED",
+          "pot_score": 0.5,
+          "level": "INFERRED",
+          "source": "rag",
+          "document_id": "01971...",
           "provenance": {
             "type": "extracted",
-            "sources": [{ "title": "adr/ADR-2026-014.md", "author": "eng-lead", "reliability": "medium" }]
-          }
+            "sources": [{ "source_type": "markdown", "location": "adr/ADR-2026-014.md" }]
+          },
+          "superseded": false
         },
         {
-          "id": "01971...",
+          "fact_id": "01971...",
           "content": "Base delay is 200ms, capped at 8 seconds.",
-          "pot_score": 0.72,
-          "level": "SUPPORTED",
-          "provenance": { "type": "extracted", "sources": [{ "title": "adr/ADR-2026-014.md" }] }
+          "pot_score": 0.5,
+          "level": "INFERRED",
+          "source": "rag",
+          "document_id": "01971...",
+          "provenance": {
+            "type": "extracted",
+            "sources": [{ "source_type": "markdown", "location": "adr/ADR-2026-014.md" }]
+          },
+          "superseded": false
         }
       ],
       "strategy_used": "rag",
+      "total_facts_retrieved": 2,
       "contradictions_found": [],
       "epistemic_briefing": {
-        "confidence_level": "medium",
-        "coverage": "comprehensive",
-        "limitations": [
-          "Facts are extracted (score 0.72) but not yet Human-Curator verified."
-        ]
+        "certainty_summary": {
+          "total_facts": 2,
+          "constitution": 0,
+          "verified": 0,
+          "extracted": 2,
+          "inferred": 0,
+          "pending": 0,
+          "average_score": 0.5
+        },
+        "high_confidence_facts": [],
+        "hedged_facts": [
+          "[1] (certainty: 0.50 — extracted, moderate confidence)",
+          "[2] (certainty: 0.50 — extracted, moderate confidence)"
+        ],
+        "contradictions": [],
+        "knowledge_gaps": [
+          "Limited evidence: only 2 fact(s) found. Answer may be incomplete.",
+          "No high-certainty facts (Verified or Constitution) available. All claims should be presented as preliminary."
+        ],
+        "provenance_notes": ["2 fact(s) extracted from documents"]
       },
-      "llm_model": "gpt-4o-mini",
-      "latency_ms": 1820
+      "llm_model": "gpt-6-luna",
+      "llm_cost_usd": 0.0004,
+      "latency_ms": 1820,
+      "is_knowledge_gap": false
     }
     ```
+
+    A fact extracted from one document starts at POT Score 0.50 (level `INFERRED`) until edges, other sources or a curator move it. The briefing says so: `hedged_facts` lists the facts to state with a qualifier (`[1]` is the first entry of `facts_used`), `high_confidence_facts` the ones that can be stated plainly (score 0.85 and up), and `knowledge_gaps` what the evidence does not cover. The full response also carries `gap_signal`, the structured form of `is_knowledge_gap`.
 
     That `epistemic_briefing` is the thing other memory layers don't give you. Your agent now knows what it knows, what it doesn't, and how confident the system is in each claim.
   </Step>

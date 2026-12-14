@@ -18,7 +18,7 @@ Both roles share a fact graph. Both produce `CurationRecord` audit entries. The 
 The Agentic Curator is not a single agent — it's a set of automated services that run inside SciPot:
 
 - **Ingestion pipeline.** Documents come in (PDF, DOCX, MD, plain text), get chunked, get fact-extracted by an LLM, get embedded, get persisted with initial scores.
-- **Edge detection.** After ingestion, the system detects relationships between facts: SUPPORTS, CONTRADICTS, REFINES, DERIVES_FROM, plus structural edges (IS_PART_OF, IS_TYPE_OF) and others.
+- **Edge detection.** After ingestion, the system detects relationships between facts: SUPPORTS, CONTRADICTS, REFINES, DERIVES_FROM, plus structural edges (IS_PART_OF, EXTENDS, CITES, RELATED_TO), SUPERSEDES and RESTATES.
 - **Score propagation.** When a new fact lands, scores ripple through the graph: supports boost their targets, contradicts get flagged, derives_from caps its derived facts.
 - **Contradiction triage.** Obvious contradictions (clear, atomic, complementary claims) get flagged with severity. Complex ones get surfaced to Human Curators.
 - **Decay management.** Time-sensitive facts (those with non-zero λ) get their scores updated on read.
@@ -26,20 +26,14 @@ The Agentic Curator is not a single agent — it's a set of automated services t
 You don't usually invoke the Agentic Curator directly — it runs as a side effect of every ingestion, every edge detection call, every fact write. But you *can* trigger specific operations:
 
 ```bash
-# Detect edges between specific facts (intra-POT)
+# Check specific facts against the Constitution again
 curl -X POST "https://api.scipot.ai/pots/{pot_id}/edges/detect" \
   -H "X-API-Key: $SCIPOT_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "fact_ids": ["uuid-a", "uuid-b", "uuid-c"],
-    "include_constitution": true,
     "auto_save": true
   }'
-
-# Detect edges between every extracted fact in the POT
-# (expensive — n*(n-1)/2 LLM calls — but exhaustive)
-curl -X POST "https://api.scipot.ai/pots/{pot_id}/edges/detect-intra" \
-  -H "X-API-Key: $SCIPOT_KEY"
 ```
 
 The Agentic Curator's outputs are not silently authoritative. Every action produces a record that a Human Curator can audit, approve, or override.
@@ -55,7 +49,7 @@ A Human Curator is a human (or a team of humans) with authority over a POT's can
 
 A Human Curator's powers:
 
-1. **Promote facts to higher levels** — push an EXTRACTED fact to VERIFIED (or all the way to CONSTITUTION) based on independent knowledge.
+1. **Raise a fact's score** — approve it (+0.05 to +0.15, weighted by expertise) until it reaches VERIFIED. A curated score tops out at 0.95; only a Constitution axiom is 1.0.
 2. **Demote or delete facts** that an extraction got wrong.
 3. **Resolve contradictions** — choose which fact survives when two collide, mark one as superseded, or split them with refinement edges.
 4. **Amend the Constitution** — the only role that can.
@@ -71,8 +65,7 @@ curl -X POST "https://api.scipot.ai/pots/{pot_id}/facts/{fact_id}/curate" \
   -H "Content-Type: application/json" \
   -d '{
     "action": "approve",
-    "promote_to_level": "VERIFIED",
-    "curator_id": "user_cto_001",
+    "contributor_id": "'"$CONTRIBUTOR_ID"'",
     "rationale": "Confirmed against ADR-2026-014; this is the canonical retry policy."
   }'
 ```
@@ -84,14 +77,14 @@ curl -X POST "https://api.scipot.ai/pots/{pot_id}/facts/{fact_id}/curate" \
   -H "X-API-Key: $SCIPOT_KEY" \
   -d '{
     "action": "disapprove",
-    "curator_id": "user_cto_001",
+    "contributor_id": "'"$CONTRIBUTOR_ID"'",
     "rationale": "Extraction confused two products; the deprecated policy applies only to v1."
   }'
 ```
 
-The result: the fact is updated, the audit trail records the action, and downstream propagation re-runs.
+`contributor_id` is the UUID of a contributor registered in the workspace (`POST /integrator/workspaces/{workspace_id}/contributors`). `action` is `approve` or `disapprove`. An approval moves the fact's POT Score by +0.05 to +0.15 depending on the contributor's expertise in the fact's domain, a disapproval by −0.03 to −0.15; repeated curations of the same kind count for less (×0.8 each time) and a curated score stays between 0.01 and 0.95. The response gives `score_before`, `score_after`, `score_delta` and a `curation_id`.
 
-## Contributors (M20+) — humans who aren't full Curators
+## Contributors — humans who aren't full Curators
 
 Not everyone in an organization is a Curator, but lots of people have useful knowledge. SciPot supports a **Contributor** role: trusted humans who can submit new facts that the system scores based on their declared expertise.
 
@@ -101,29 +94,17 @@ curl -X POST "https://api.scipot.ai/pots/{pot_id}/facts/contribute" \
   -H "Content-Type: application/json" \
   -d '{
     "content": "Our default Redis eviction policy is allkeys-lru, set in the deploy script line 47.",
-    "domain": "infrastructure",
-    "contributor_id": "user_eng_017",
-    "contributor_expertise": {
-      "infrastructure": 0.9,
-      "data_engineering": 0.4
-    },
-    "sources": [
-      {
-        "title": "deploy/redis/redis.conf",
-        "section": "line 47",
-        "reliability": "high"
-      }
-    ]
+    "contributor_id": "'"$CONTRIBUTOR_ID"'"
   }'
 ```
 
-The initial score is calculated from the contributor's declared expertise in the relevant domain, with diminishing returns for repeat contributions:
+`contributor_id` is a contributor registered in the workspace, with the expertise areas that go with their role. The initial score depends on how well the contributor's registered expertise matches the domain of the facts extracted from the contribution (the response's `expertise_evaluation` shows the match), with diminishing returns for repeat contributions:
 
 ```
 contribution_score = base_score × expertise_factor × diminishing_returns_factor
 ```
 
-A Human Curator can review the contribution and either approve (promote to VERIFIED), leave it (extracted), or disapprove.
+A Human Curator can review the contribution and either approve it (raise its score), leave it as extracted, or disapprove it.
 
 The expertise-based scoring is what prevents two failure modes:
 
@@ -193,7 +174,7 @@ There's no single "queue" endpoint — instead, the existing edges and facts end
 
 ```bash
 # Open contradictions: list CONTRADICTS edges that aren't resolved yet
-curl "https://api.scipot.ai/pots/{pot_id}/edges?type=CONTRADICTS&resolved=false" \
+curl "https://api.scipot.ai/pots/{pot_id}/edges?type=contradicts" \
   -H "X-API-Key: $SCIPOT_KEY" \
   -H "X-Workspace-ID: $SCIPOT_WORKSPACE"
 

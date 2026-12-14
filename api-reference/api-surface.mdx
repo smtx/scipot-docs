@@ -36,6 +36,8 @@ A POT is a knowledge container with a Constitution. Most workflows start with `P
 | GET | `/pots/by-slug/{slug}` | Get a POT by slug (workspace from `X-Workspace-ID`). |
 | PATCH | `/pots/{pot_id}` | Change `name`, `description` or `domain` (0.7.9.0+). The description and the domain are the POT context of every extraction prompt, so the change applies from the next ingestion on; facts already extracted are not revisited. A field left out keeps its value; an empty body or any other field (the slug, the constitution) is `422`. |
 | DELETE | `/pots/{pot_id}` | Soft-delete a POT. |
+| GET | `/pots/{pot_id}/about` | What the POT knows in one or two sentences (`text`, `generated` or `manual`) and its most frequent document themes. |
+| PATCH | `/pots/{pot_id}/about` | `{"text": "..."}` sets the text in the owner's words (at most 300 characters, never rewritten by the engine); `{"source": "generated"}` goes back to the generated one. |
 
 Concept: [Constitution →](/trust-mechanics/constitution).
 
@@ -48,7 +50,7 @@ Atomic claims with POT Score + provenance. Most retrieval lands here.
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/pots/{pot_id}/facts` | List facts with filters (score, domain, tags, status, document, sort, paginate). |
-| GET | `/pots/{pot_id}/facts/{fact_id}` | Get a single fact with full provenance. Includes `context_attachment_ids_used` snapshot for M21+ facts. `?as_of=` adds whether it is in force on that day (`currency`, `valid_until`, `currency_reason`). |
+| GET | `/pots/{pot_id}/facts/{fact_id}` | Get a single fact with full provenance. Includes `context_attachment_ids_used` snapshot (`null` on facts extracted before context attachments existed). `?as_of=` adds whether it is in force on that day (`currency`, `valid_until`, `currency_reason`). |
 | GET | `/pots/{pot_id}/facts/{fact_id}/with-edges` | Get a fact plus its incoming/outgoing edges. Takes `as_of` too. |
 | PATCH | `/pots/{pot_id}/facts/{fact_id}/validity` | A curator states when the fact starts holding: `{"valid_from": "YYYY-MM-DD" \| null}`. `422 FACT_IS_AXIOM` for an axiom. |
 | DELETE | `/pots/{pot_id}/facts/{fact_id}` | Delete a fact (cascades connected edges). Answers `200` with `{fact_id, pot_id, deleted, replayed}` since `0.7.45.0`; a repeat within 24 hours answers `replayed: true`. |
@@ -144,7 +146,7 @@ Concept: [Constitution →](/trust-mechanics/constitution), [precedence rules �
 
 ## Edges (typed relationships)
 
-Five epistemic edge types + structural / causal / temporal / semantic categories. Drive POT Score propagation and contradiction detection.
+Eleven edge types: five epistemic (`supports`, `contradicts`, `resolved_contradiction`, `refines`, `derives_from`), four structural (`is_part_of`, `extends`, `cites`, `related_to`), `supersedes` and `restates`. They drive POT Score propagation and contradiction detection.
 
 | Method | Path | What it does |
 |---|---|---|
@@ -156,7 +158,6 @@ Five epistemic edge types + structural / causal / temporal / semantic categories
 | PATCH | `/pots/{pot_id}/edges/{edge_id}` | A curator decides a `supersedes` edge: `validated` (it retires its target) or `rejected`. Records who and when. |
 | POST | `/pots/{pot_id}/edges/{edge_id}/supersede` | On a `contradicts` edge: "it is not a mistake, it changed". Stores a validated repeal from `replacing_fact_id` to the other fact. No POT Score moves. |
 | DELETE | `/pots/{pot_id}/edges/{from_id}/{to_id}/{edge_id}` | Delete a specific edge. |
-| POST | `/pots/{pot_id}/propagate` | Trigger POT Score propagation across the graph (run after bulk edge changes). |
 
 Concept: [Contradiction Detection →](/trust-mechanics/contradiction-detection).
 
@@ -168,9 +169,9 @@ When two facts collide, the system flags. Humans resolve. The stances / resolve 
 
 | Method | Path | What it does |
 |---|---|---|
-| POST | `/pots/{pot_id}/edges/{edge_id}/stances` | Submit a stance on a CONTRADICTS edge (keep A, keep B, refine, defer). |
+| POST | `/pots/{pot_id}/edges/{edge_id}/stances` | Submit a stance on a CONTRADICTS edge (`confirm_a`, `confirm_b` or `dismiss`). |
 | GET | `/pots/{pot_id}/edges/{edge_id}/stances` | List stances on the edge. |
-| POST | `/pots/{pot_id}/edges/{edge_id}/resolve` | Finalise the resolution (Curator action). |
+| POST | `/pots/{pot_id}/edges/{edge_id}/resolve` | Finalise the resolution: `resolution_type` is `confirmed_a`, `confirmed_b`, `both_valid`, `needs_update` or `dismissed`. |
 | DELETE | `/pots/{pot_id}/edges/{edge_id}/resolve` | Revert a resolution (audit-trailed). |
 
 Concept: [Contradiction Detection →](/trust-mechanics/contradiction-detection).
@@ -184,6 +185,7 @@ Concept: [Contradiction Detection →](/trust-mechanics/contradiction-detection)
 | Method | Path | What it does |
 |---|---|---|
 | POST | `/pots/{pot_id}/query` | Unified query — the Hybrid Router runs RAG, or GraphRAG for relational questions. Returns ranked facts + routing metadata. Each result carries `provenance`, `location`, `document_id` and `gap_evidence` (0.7.71.0+). `strategy: "cag"` answers `501 STRATEGY_NOT_AVAILABLE` since `0.6.0.0`. |
+| POST | `/pots/{pot_id}/ask-context` | Everything a client reads to answer one question, in one request: search results with their edges, repeals, source documents (no text), curations, source types and the POT's related open gaps. |
 | POST | `/pots/{pot_id}/synthesize` | Retrieve + LLM answer with epistemic briefing + cited facts + contradictions. |
 | POST | `/pots/{pot_id}/search` | Direct RAG semantic search via embeddings. Drops results below `min_similarity` (default 0.20) and returns `coverage` (`ok` / `weak`). Each result carries `provenance`, `location` and `document_id` (0.7.71.0+). |
 | POST | `/pots/{pot_id}/cag/search` | **Deprecated, sunset 2026-11-23.** CAG keyword/entity lookup. Use `/query` or `/search`. |
@@ -207,6 +209,8 @@ The knowledge-gap loop: record a question the brain could not answer with confid
 | POST | `/pots/{pot_id}/knowledge-gaps` | Record a gap against a POT. Idempotent on `idempotency_key` within the workspace: a repeat returns the existing gap. `409` when a create kept losing the race on its key to a concurrent create of the same key: retry, the winner is returned. |
 | GET | `/knowledge-gaps` | The workspace queue, cursor-paginated. Filter by `state` and `updated_since`. |
 | GET | `/knowledge-gaps/{gap_id}` | One gap, workspace-isolated. |
+| POST | `/knowledge-gaps/{gap_id}/answers` | Attach facts of the gap's POT that answer it, `partial` or `complete`. The state still moves only through `/transitions`. |
+| DELETE | `/knowledge-gaps/{gap_id}` | Delete the gap and everything it holds, its idempotency key included. Unlike `dismissed`, nothing stays. |
 | POST | `/knowledge-gaps/{gap_id}/transitions` | Drive the state machine: `open → routed → ingested → resolved`, plus `dismissed` / `duplicate` / `expired` / `reopened`. `expected_from` is a compare-and-set guard; `409` when a concurrent transition won. |
 
 Codes: [Errors → Knowledge gaps](/api-reference/errors#knowledge-gaps).
@@ -231,7 +235,9 @@ Two roles: contributors (submit knowledge, expertise-weighted) and curators (app
 | Method | Path | What it does |
 |---|---|---|
 | POST | `/pots/{pot_id}/facts/contribute` | Submit expert knowledge with declared expertise. Scored on contributor's domain authority. Safe to retry with `idempotency_key` (or the `Idempotency-Key` header) since `0.7.45.0`: the same contribution answers again with `replayed: true`. Edge detection runs as a job after the answer (`post_ingestion: "scheduled"`). |
-| POST | `/pots/{pot_id}/facts/{fact_id}/curate` | Curator approves / disapproves / promotes a fact. Audit-trailed. |
+| POST | `/pots/{pot_id}/facts/{fact_id}/curate` | A registered contributor approves or disapproves a fact; the score moves by the contributor's expertise. Audit-trailed. |
+| PUT | `/pots/{pot_id}/documents/{document_id}/endorsement` | Vouch for a document: every fact of it in this POT starts at Verified (0.85 at least) and records who vouched. |
+| DELETE | `/pots/{pot_id}/documents/{document_id}/endorsement` | Take back your endorsement: the facts you endorsed return to the score they had. |
 | GET | `/pots/{pot_id}/facts/{fact_id}/curations` | History of curation actions on a fact. |
 | DELETE | `/pots/{pot_id}/facts/{fact_id}/curations/{curation_id}` | Revoke a curation (audit-preserved). |
 
@@ -302,14 +308,8 @@ Each call returns a Stripe-hosted URL. Redirect the user there; subscription sta
 ## API keys (rotation, revocation)
 
 <Warning>
-**Not self-service yet.** The routes below exist but are operator-only: they authenticate with the deployment's bootstrap key (`X-Bootstrap-Key`), and an `ik_live_` integrator key is refused with `401`. An integrator-side `/integrator/api-keys` (list and revoke your own keys) is planned and this table will be updated when it ships. Until then, request rotation or revocation from SciPot support (see [Rotation and revocation](/get-started/authentication#rotation-and-revocation)).
+**Not self-service yet.** Key rotation and revocation are handled by SciPot support: see [Rotation and revocation](/get-started/authentication#rotation-and-revocation). An integrator-side route to list and revoke your own keys is planned and this page will list it when it ships.
 </Warning>
-
-| Method | Path | Who can call it | What it does |
-|---|---|---|---|
-| POST | `/integrators/{id}/api-keys` | SciPot operators | Generate a new API key (shown once). |
-| GET | `/integrators/{id}/api-keys` | SciPot operators | List an integrator's keys (values hidden, just metadata). |
-| DELETE | `/integrators/{id}/api-keys/{key_id}` | SciPot operators | Revoke a key (effective within seconds). |
 
 ---
 
@@ -322,7 +322,7 @@ Async operations return a `job_id`. Poll the jobs API for status.
 | GET | `/jobs/{job_id}` | Status + progress + result (or error envelope). |
 | GET | `/jobs` | List recent jobs in the workspace. |
 
-Webhook notifications for completed jobs are coming (milestone M22). Today, polling is the official path — 1–5 s interval is fine.
+Webhook notifications for completed jobs are planned. Today, polling is the official path — 1–5 s interval is fine.
 
 A `completed` job can still owe you something: `result.partial` is `true` when `chunks_failed > 0` (chunks whose LLM extraction failed; `errors[]` lists the first 25) or when `indexing_error` is set (`INDEXING_FAILED`, since `0.7.4.0`: the facts did not all reach the vector store). `facts_indexed` counts the facts whose vector is known to have landed; it is `null` on records older than `0.7.4.0` or when no vector store is wired. Either way, re-extract the document; deduplication keeps the facts you already have. Codes: [Errors → Async job failures](/api-reference/errors#async-job-failures).
 
@@ -336,17 +336,6 @@ A `completed` job can still owe you something: `result.partial` is `true` when `
 | GET | `/ready` | Readiness probe. Checks storage + vector store + LLM provider connectivity. |
 
 Useful for monitoring dashboards (UptimeRobot, Better Uptime, etc.).
-
----
-
-## Vector store debug (advanced)
-
-For when retrieval isn't returning what you expect.
-
-| Method | Path | What it does |
-|---|---|---|
-| GET | `/pots/{pot_id}/vector-debug` | Inspect what's actually in the vector store for this POT. |
-| POST | `/pots/{pot_id}/vectors/reindex` | Re-index a POT's facts (re-embed everything). |
 
 ---
 

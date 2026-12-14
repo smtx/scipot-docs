@@ -89,7 +89,7 @@ All six pass. Under the 7-axiom ceiling, all load-bearing. Done.
 ### The final POT
 
 ```bash
-curl -X POST "https://api.scipot.ai/pots/from-json" \
+curl -X POST "https://api.scipot.ai/pots" \
   -H "X-API-Key: $SCIPOT_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -98,12 +98,12 @@ curl -X POST "https://api.scipot.ai/pots/from-json" \
     "description": "Canonical engineering knowledge for the Acme team.",
     "domain": "software-engineering",
     "constitution": [
-      "Acme is a B2B SaaS company. Decisions are evaluated by their impact on enterprise customers first.",
-      "We optimize for correctness over cleverness. A 10-line obvious fix beats a 200-line abstraction.",
-      "Production incidents are post-mortemed within 5 business days. Post-mortems are blameless and outcome-focused.",
-      "We do not use customer data for model training. Ever.",
-      "Architecture decisions are documented as ADRs. ADRs supersede Slack threads.",
-      "This POT does not cover sales playbooks, customer financials, or HR matters."
+      { "content": "Acme is a B2B SaaS company. Decisions are evaluated by their impact on enterprise customers first." },
+      { "content": "We optimize for correctness over cleverness. A 10-line obvious fix beats a 200-line abstraction." },
+      { "content": "Production incidents are post-mortemed within 5 business days. Post-mortems are blameless and outcome-focused." },
+      { "content": "We do not use customer data for model training. Ever." },
+      { "content": "Architecture decisions are documented as ADRs. ADRs supersede Slack threads." },
+      { "content": "This POT does not cover sales playbooks, customer financials, or HR matters." }
     ]
   }'
 ```
@@ -126,7 +126,7 @@ A healthy Constitution evolves, but slowly. Typical amendment cadence:
 
 If you're amending the Constitution monthly, the axioms aren't load-bearing — they're descriptions of current state, not principles. Push them down to VERIFIED facts and rewrite the Constitution as the part that stays still.
 
-When you do amend, use the [governance API](/trust-mechanics/constitution#constitutional-governance-api). The prior version stays in the audit trail (`superseded_by` edge), derived facts re-score, and the `CurationRecord` captures the rationale.
+When you do amend, use the [Constitution API](/trust-mechanics/constitution#constitution-api). A deactivated axiom stays stored, marked `active: false`, and the facts it moved are re-scored.
 
 ## What happens when you get an axiom wrong
 

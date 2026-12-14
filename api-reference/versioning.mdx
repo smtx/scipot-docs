@@ -115,7 +115,7 @@ Even within 0.x, some shapes are load-bearing enough that we won't change them w
 
 - **The POT Score scale (0.0–1.0)** and the `CONSTITUTION = 1.0` semantic. Half the value of SciPot lives in this contract.
 - **The 6-tier `PotScoreLevel` enum** (`CONSTITUTION` / `VERIFIED` / `SUPPORTED` / `INFERRED` / `HYPOTHESIS` / `SPECULATION`) returned in `level` fields.
-- **The five epistemic edge types** (`SUPPORTS`, `CONTRADICTS`, `REFINES`, `DERIVES_FROM`, `IS_PART_OF`).
+- **The core edge types** (`supports`, `contradicts`, `refines`, `derives_from`, `is_part_of`), as returned in the `type` field of an edge.
 - **UUIDv7 as the identifier format** for all entities.
 - **The error envelope** for `ScipotError`-typed responses: `{error: {code, message, cause, fix, docs_url, request_id, retryable}}`.
 

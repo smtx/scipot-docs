@@ -8,8 +8,8 @@
 
 ## Product context
 
-- **What this is:** SciPot, the trust layer for AI knowledge. Knowledge Pots (POTs) hold facts, each with a POT Score (Proof of Truth, 0–1), its source and its contradictions. The system returns an explicit gap when its knowledge does not support an answer.
-- **Who scipot.ai and the docs are for:** developers who build on the API (SciPot Cloud), and organisations that need it in their own cloud (SciPot Sovereign). AI power users and vibe coders go to MaBrain (mabra.in, mabrain.dev); teams that want a finished product go to KB2B. Those two are linked as products built on the same public API, never sold from these surfaces.
+- **What this is:** SciPot extracts facts from your documents, keeps the source of each one, and shows where sources contradict each other. Knowledge Pots (POTs) hold facts, each with a POT Score (Proof of Truth, 0–1), its source and its contradictions. The system returns an explicit gap when its knowledge does not support an answer.
+- **Who scipot.ai and the docs are for:** developers who build on the API (SciPot Cloud). AI power users and vibe coders go to MaBrain (mabra.in, mabrain.dev); teams that want a finished product go to KB2B. Those two are linked as products built on the same public API, never sold from these surfaces.
 - **Surfaces covered:** `scipot.ai` (static HTML on Cloudflare Pages, repo `scipot-landing`) and `docs.scipot.ai` (Mintlify, repo `scipot-docs`). The password-protected pages in `scipot-landing` (`/pitch`, `/pitch/products`, `/tech-pitch`, `/manifesto`) use the same visual system with their own voice register (see *Voice*).
 
 ## Visual thesis — *"The page is a Knowledge Pot"*
@@ -43,14 +43,14 @@ One builder voice on public surfaces. The landing is shorter and more aphoristic
 
 **Canonical lines** (verbatim, never paraphrased):
 
-- *"Knowledge your AI can trust."* — scipot.ai hero, pitch cover.
-- *"The trust layer for AI knowledge."* — descriptor under the name.
+- *"Facts from your documents, with their source."* — scipot.ai hero, pitch cover.
+- *"Facts from your documents, with their source."* — descriptor under the name.
 - *"Every fact has a score. Every score has a source. It flags contradictions."*
 - *"Facts, not chunks."* — the engine section.
 - *"Your RAG retrieves. SciPot **knows**."* — the comparison with retrieval pipelines.
 - *"Try building that in a weekend."* — scipot.ai closing line.
 
-**Names.** POT = Knowledge Pot; POT Score = Proof of Truth. Never "POT (Proof of Truth)". Deployment modes: **SciPot Cloud**, **SciPot Sovereign** (never "BYOC" in public copy). Products on the API: **MaBrain** and **KB2B** by their own names. "SciPot Makers" and "SciPot Teams" are investor-surface names only. **SciPot BlackBox** is an idea and never appears on a public surface.
+**Names.** POT = Knowledge Pot; POT Score = Proof of Truth. Never "POT (Proof of Truth)". Deployment mode: **SciPot Cloud**. Products on the API: **MaBrain** and **KB2B** by their own names. "SciPot Makers" and "SciPot Teams" are investor-surface names only.
 
 **Private surfaces** (`/pitch`, `/tech-pitch`, `/manifesto`) share the visual system and keep their own register: market figures, strategy, roadmap and confidential notes are fine there and nowhere else.
 
@@ -276,4 +276,5 @@ For each surface:
 | Date | Decision | Rationale |
 |---|---|---|
 | 2026-05-11 | v1: dark editorial brutalism, Cormorant italics, emerald + gold, Fact Receipt card | First formalisation. Memorable thing: "every fact has a score, every score has a source". |
-| 2026-10-09 | v2: "The page is a Knowledge Pot". Paper and ink, Bricolage Grotesque, colour reserved for certainty levels, fact rows instead of receipt cards, certainty dial, gaps on the page. Light by default with a derived dark theme. | The investor pitch of October 2026 turned the product mechanic into the layout and read better than the v1 surfaces. Seb chose to carry it to scipot.ai and the docs, with the copy aligned to the October 2026 strategy (trust layer for AI knowledge; scipot.ai for developers on Cloud and Sovereign; MaBrain and KB2B as products on the same API). |
+| 2026-10-09 | v2: "The page is a Knowledge Pot". Paper and ink, Bricolage Grotesque, colour reserved for certainty levels, fact rows instead of receipt cards, certainty dial, gaps on the page. Light by default with a derived dark theme. | The investor pitch of October 2026 turned the product mechanic into the layout and read better than the v1 surfaces. Seb chose to carry it to scipot.ai and the docs, with the copy aligned to the October 2026 strategy (facts from your documents, with their source; scipot.ai for developers on Cloud; MaBrain and KB2B as products on the same API). |
+| 2026-12-14 | Docs audit: the comparisons page is folded into big-picture/how-scipot-is-different; claims in public copy are worded to what core guarantees; vendor names, deal figures and unreleased products are kept out of public text. | Public docs must match scipot-core 0.7.111.4 and say only what the code backs. |

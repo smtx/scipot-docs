@@ -58,12 +58,6 @@
             ]
           },
           {
-            "group": "Comparisons",
-            "pages": [
-              "comparisons/vs-mem0-zep-openai-file-search"
-            ]
-          },
-          {
             "group": "Release notes",
             "pages": [
               "changelog"
@@ -136,12 +130,18 @@
   },
   "seo": {
     "metatags": {
-      "title": "SciPot — Knowledge your AI can trust",
-      "description": "SciPot is the trust layer for AI knowledge. Every fact has a score. Every score has a source. It flags contradictions.",
+      "title": "SciPot: Facts from your documents, with their source",
+      "description": "SciPot extracts facts from your documents, keeps the source of each one, and shows where sources contradict each other.",
       "og:image": "/images/og-default.png"
     },
     "indexing": "navigable"
   },
+  "redirects": [
+    {
+      "source": "/comparisons/vs-mem0-zep-openai-file-search",
+      "destination": "/big-picture/how-scipot-is-different"
+    }
+  ],
   "footer": {
     "socials": {
       "website": "https://scipot.ai"

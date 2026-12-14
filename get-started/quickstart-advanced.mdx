@@ -1,14 +1,14 @@
 ---
 title: "Quickstart — advanced"
 sidebarTitle: "Quickstart (advanced)"
-description: "Production patterns the happy path skips: curator promotion (SUPPORTED → VERIFIED), error handling with retry semantics, the document-size pipeline split, and what to log."
+description: "Production patterns the happy path skips: curator approval (raising a fact's score), error handling with retry semantics, the document-size pipeline split, and what to log."
 ---
 
 Once you've shipped the [happy-path Quickstart](/get-started/quickstart), production puts you against the things the happy path skips. This page covers them — short, code-first, no theory.
 
-## Promote a fact to VERIFIED (curator action)
+## Approve a fact (curator action)
 
-Facts from `POST /pots/{pot_id}/ingest` land at `SUPPORTED` (POT Score 0.72) — extracted from one document, not yet verified. Once a Human Curator confirms the claim is canonical, promote with `POST /pots/{pot_id}/facts/{fact_id}/curate`:
+Facts from `POST /pots/{pot_id}/ingest` start at POT Score 0.50 (`INFERRED`) — extracted from one document, not yet verified. When a registered contributor confirms the claim, record it with `POST /pots/{pot_id}/facts/{fact_id}/curate`. `contributor_id` is the UUID of a contributor registered in the workspace (`POST /integrator/workspaces/{workspace_id}/contributors`):
 
 <CodeGroup>
 ```bash curl
@@ -18,8 +18,7 @@ curl -X POST "$SCIPOT_BASE/pots/$POT_ID/facts/$FACT_ID/curate" \
   -H "Content-Type: application/json" \
   -d '{
     "action": "approve",
-    "promote_to_level": "VERIFIED",
-    "curator_id": "user_cto_001",
+    "contributor_id": "'"$CONTRIBUTOR_ID"'",
     "rationale": "Confirmed against ADR-2026-014. This is the canonical retry policy."
   }'
 ```
@@ -34,8 +33,7 @@ await fetch(`${SCIPOT_BASE}/pots/${POT_ID}/facts/${FACT_ID}/curate`, {
   },
   body: JSON.stringify({
     action: "approve",
-    promote_to_level: "VERIFIED",
-    curator_id: "user_cto_001",
+    contributor_id: CONTRIBUTOR_ID,
     rationale: "Confirmed against ADR-2026-014. This is the canonical retry policy.",
   }),
 });
@@ -47,8 +45,7 @@ httpx.post(
     headers=headers,
     json={
         "action": "approve",
-        "promote_to_level": "VERIFIED",
-        "curator_id": "user_cto_001",
+        "contributor_id": CONTRIBUTOR_ID,
         "rationale": "Confirmed against ADR-2026-014. This is the canonical retry policy.",
     },
     timeout=10.0,
@@ -56,9 +53,9 @@ httpx.post(
 ```
 </CodeGroup>
 
-The next time the same query runs, the promoted fact returns at `pot_score: 0.92`, `level: "VERIFIED"`, and `provenance.curated_by: "user_cto_001"`. Audit trail is preserved in a `CurationRecord` entry.
+The response reports `score_before`, `score_after` and `score_delta`, the `expertise_evaluation` that weighed the contributor's expertise in the fact's domain, and a `curation_id`. An approval moves the score by +0.05 to +0.15 depending on that expertise; repeated approvals of the same kind count for less (×0.8 each time), and a curated score stays between 0.01 and 0.95. The fact reaches `VERIFIED` (0.80 and up) as approvals add up, or at once when an expert endorses it (`endorsed: true` on `POST /pots/{pot_id}/facts/contribute`).
 
-The same endpoint also handles `disapprove` (drop the fact below `INFERRED`), `demote` (move down a level), and `refine` (rewrite + supersede). See [Curators](/trust-mechanics/curators) for the full action surface and expertise-weighted contributor flow.
+The same endpoint takes `disapprove`, which lowers the score by 0.03 to 0.15 on the same expertise weighting. `approve` and `disapprove` are the only two actions. See [Curators](/trust-mechanics/curators) for the expertise-weighted contributor flow.
 
 ## Error handling
 

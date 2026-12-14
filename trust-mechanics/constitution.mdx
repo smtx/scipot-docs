@@ -1,7 +1,7 @@
 ---
 title: "Constitution"
 sidebarTitle: "Constitution"
-description: "The axiomatic foundation of every POT. 3–7 statements at POT Score 1.0 that define what's true in the domain — and what falls outside it. Cannot be modified except by explicit Human Curator governance."
+description: "The axiomatic foundation of every POT. 3–7 statements at POT Score 1.0 that define what's true in the domain — and what falls outside it. Changed only by an explicit Human Curator action."
 ---
 
 A Constitution is what makes a SciPot POT different from a flat pile of facts. It's the explicit foundation — typically 3 to 7 statements — that define what's *true by axiom* in the domain. Every other fact in the POT is scored, validated, and curated *relative to* the Constitution.
@@ -15,7 +15,7 @@ You don't argue with the Constitution; you change it deliberately, or you accept
 You set the Constitution when you create a POT:
 
 ```bash
-curl -X POST "https://api.scipot.ai/pots/from-json" \
+curl -X POST "https://api.scipot.ai/pots" \
   -H "X-API-Key: $SCIPOT_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -24,11 +24,11 @@ curl -X POST "https://api.scipot.ai/pots/from-json" \
     "description": "Canonical engineering knowledge for the Acme team.",
     "domain": "software-engineering",
     "constitution": [
-      "Acme is a B2B SaaS company. Decisions are evaluated by their impact on enterprise customers first.",
-      "We optimize for correctness over cleverness. A 10-line obvious fix beats a 200-line abstraction.",
-      "Production incidents are post-mortemed within 5 business days. Post-mortems are blameless and outcome-focused.",
-      "We do not use customer data for model training. Ever.",
-      "Architecture decisions are documented as ADRs. ADRs supersede Slack threads."
+      { "content": "Acme is a B2B SaaS company. Decisions are evaluated by their impact on enterprise customers first." },
+      { "content": "We optimize for correctness over cleverness. A 10-line obvious fix beats a 200-line abstraction." },
+      { "content": "Production incidents are post-mortemed within 5 business days. Post-mortems are blameless and outcome-focused." },
+      { "content": "We do not use customer data for model training. Ever." },
+      { "content": "Architecture decisions are documented as ADRs. ADRs supersede Slack threads." }
     ]
   }'
 ```
@@ -70,11 +70,11 @@ You can be more explicit with `scope` axioms (API `0.7.53.0`), which describe th
 
 When a query falls outside scope, the synthesizer can respond honestly: "This POT doesn't cover that. You may want a different brain."
 
-### 3. Governance anchor
+### 3. Only a person changes it
 
 This is the architectural one: **Constitutional facts cannot be modified by automated processes**. Not by extraction. Not by score propagation. Not by edge detection. Not by the Agentic Curator.
 
-The only path to amending the Constitution is an explicit Human Curator action through the governance API — and that action is audit-trailed, with the prior version preserved.
+The only path to amending the Constitution is an explicit Human Curator action through the Constitution API: a Human Curator adds an axiom, or deactivates or reactivates one. A deactivated axiom stays stored, marked `active: false`.
 
 The result: the system you ship in production cannot quietly forget what it was originally built to know. The foundations stay where you put them, until you deliberately move them.
 
@@ -85,7 +85,7 @@ The result: the system you ship in production cannot quietly forget what it was 
 | `pot_score` | 1.0 | Maximum certainty, by definition |
 | `level` | `CONSTITUTION` | Distinguishable from any other fact in queries and filters |
 | `is_axiom` | `true` | Allows the system to treat differently in propagation |
-| `immutable` | `true` | Cannot be modified except through governance flow |
+| `immutable` | `true` | Changed only by an explicit Human Curator action |
 | validity window | none | Axioms have no `valid_from` and are never retired by a repeal; an axiom stops applying only when it is deactivated |
 | `auto_promote_eligible` | `false` | Cannot be auto-promoted *to* CONSTITUTION; only Human Curators can promote |
 | `cascade_on_change` | `true` | Modifying triggers re-scoring of all derived facts |
@@ -129,7 +129,7 @@ For the opposite — facts whose claims should NOT be reasoned about as canonica
 }
 ```
 
-## Constitutional governance API
+## Constitution API
 
 Axioms are never edited or deleted. An axiom is added, deactivated or reactivated, and its class can change. Every change queues a job that re-scores the facts the axiom lifted or lowered (`repropagation_job_id` in the response).
 
@@ -168,7 +168,7 @@ Since API `0.7.53.0` every axiom has a `kind` (default `fact`):
 |---|---|---|
 | `fact` | A statement about the world the POT covers. "Acme sells only to businesses." | Yes |
 | `rule` | A policy the POT's facts are held to. "We deprecate APIs with 90 days notice." | Yes |
-| `scope` | A statement about the POT itself. "This POT covers engineering decisions only." "Answers cite their source." | **Never** |
+| `scope` | A statement about the POT itself. "This POT covers engineering decisions only." "This POT covers customer contracts only." | **Never** |
 
 No fact can contradict a `scope` axiom, so it is left out of every path that proposes axiom-to-fact edges and out of score propagation. Extraction, deduplication and retrieval still read it. Change the class with `PATCH` (`{"kind": "scope"}`); an edge stored against an axiom before it became `scope` stops moving scores.
 

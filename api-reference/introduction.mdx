@@ -106,7 +106,7 @@ Long-running operations (document ingestion, exhaustive edge detection, bulk ext
 
 Poll [`GET /jobs/{job_id}`](https://api.scipot.ai/docs#/Jobs/get_jobs__job_id_) until `status` is `completed` or `failed`. Jobs include `progress` during processing and a `result` block (or `error` block) at terminal state.
 
-We recommend polling every 1–5 seconds for jobs &lt;1 minute, 5–30 seconds for longer jobs, with exponential backoff. We're working on webhook notifications (milestone **M22**) for production use; until then, polling is the official path.
+We recommend polling every 1–5 seconds for jobs &lt;1 minute, 5–30 seconds for longer jobs, with exponential backoff. Webhook notifications for completed jobs are planned; until then, polling is the official path.
 
 ## Rate limits
 
@@ -146,11 +146,11 @@ Several retrieval endpoints accept a `levels` filter to restrict by POT Score le
 { "filters": { "levels": ["CONSTITUTION", "VERIFIED", "SUPPORTED"] } }
 ```
 
-The 5-tier external model used in concept docs maps onto these — see [POT Score & Provenance](/trust-mechanics/pot-score-and-provenance) for the mapping table and the full mechanic.
+See [POT Score & Provenance](/trust-mechanics/pot-score-and-provenance) for the score range of each level and the full mechanic.
 
 ### `include_epistemic_briefing`
 
-Synthesis endpoints accept this boolean. When `true`, the response includes an `epistemic_briefing` block describing the system's confidence in the answer, coverage limitations, and any unresolved contradictions. Default is `false`; we recommend `true` for production agents that need to decide whether to surface caveats.
+Synthesis endpoints accept this boolean. When `true`, the response includes an `epistemic_briefing` block: a `certainty_summary` (how many facts sit at each level, and their average POT Score), the facts to state plainly (`high_confidence_facts`) and the ones to qualify (`hedged_facts`), any `contradictions` and `knowledge_gaps`, and `provenance_notes`. Default is `true`; pass `false` to leave it out. We recommend keeping it for production agents that need to decide whether to surface caveats.
 
 ### `provenance` blocks
 

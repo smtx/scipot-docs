@@ -20,7 +20,7 @@ The market is obsessed with bigger models, faster copilots, more elaborate promp
 
 - A giant model without context is still generic.
 - A copilot without memory still starts from zero every morning.
-- **95% of enterprise GenAI pilots don't generate measurable P&L impact** ([MIT NANDA, "The GenAI Divide", August 2025](https://nanda.media.mit.edu/ai_report_2025.pdf)).
+- **95% of organizations are getting zero return** from generative AI ([MIT NANDA, "The GenAI Divide: State of AI in Business 2025", July 2025](https://web.archive.org/web/20250818115520/https://nanda.media.mit.edu/ai_report_2025.pdf)).
 - **Over 40% of AI Agent projects will be cancelled by 2027** due to costs, lack of clear ROI, or inadequate controls ([Gartner, June 2025](https://www.gartner.com/en/newsroom/press-releases/2025-06-25-gartner-predicts-over-40-percent-of-agentic-ai-projects-will-be-canceled-by-end-of-2027)).
 
 The problem isn't the technology. **The problem is that intelligence has nowhere to live.**
@@ -43,9 +43,9 @@ Memory-as-a-Service: the missing infrastructure that makes the 95% work.
 
 Today's AI agents are like employees with amnesia. Every conversation starts from zero. Without persistent memory, there's no context. Without context, there's no business value.
 
-The fixes the industry has tried — vector stores, RAG pipelines, conversation memory, file search — all share the same blind spot: **they retrieve information without ever telling you how much to trust it**.
+Vector stores, RAG pipelines, conversation memory and file search return the passages or memories that match a query. They do not give each statement a score for how well it is supported, and they leave it to you to notice when two sources disagree.
 
-A vector store returns "chunks similar to your query." A typical RAG pipeline returns "documents that probably mention the topic." OpenAI File Search returns "passages from your uploaded files." None of them tell you:
+A vector store returns the chunks most similar to your query. A typical RAG pipeline returns documents that probably mention the topic. File search in OpenAI's Responses API returns passages from your uploaded files, with citations to the files. The passage is where these tools stop, so these questions are left to you or to another layer:
 
 - **Where did this fact actually come from** (a specific paragraph in a specific document, written by whom, on what date)?
 - **How certain is the system** that this fact is true (`0.85` vs `0.42` is a meaningful difference)?
@@ -54,7 +54,7 @@ A vector store returns "chunks similar to your query." A typical RAG pipeline re
 
 SciPot answers all four. The unit isn't a chunk or a passage — it's a **scored, sourced, contradiction-aware fact** living inside a knowledge container (a POT) with explicit foundational axioms (a Constitution) and a clear workflow for curation.
 
-That's the difference between "retrieval" and **memory you can trust in production**.
+Retrieval finds passages. SciPot stores facts with a score and a source, and shows where sources contradict each other.
 
 ---
 
@@ -67,9 +67,9 @@ Unlike a wiki, a Company Brain:
 - **Knows what it knows, and what it doesn't.** Every fact has a POT Score.
 - **Knows where it learned each fact.** Every score has a source.
 - **Knows when two of its beliefs disagree.** It flags contradictions for a Human Curator.
-- **Evolves under governance.** New facts go through extraction, scoring, edge detection, and (when stakes are high) Human Curator approval — not "save and pray."
+- **Changes under review.** New facts go through extraction, scoring, edge detection, and (when stakes are high) Human Curator approval — not "save and pray."
 
-A Company Brain doesn't replace your wiki, your CRM, or your data warehouse. It sits on top of them, **as the trust layer your agents use to reason**.
+A Company Brain doesn't replace your wiki, your CRM, or your data warehouse. It sits on top of them and **gives your agents facts that keep the source they came from**.
 
 ---
 
@@ -98,7 +98,7 @@ SciPot is a wager on two beliefs:
 
 If those two beliefs are right, SciPot becomes infrastructure the same way Stripe became infrastructure: invisible when working, indispensable in retrospect.
 
-If they're wrong, you'll know in 18 months because someone will have built a better answer. We're betting that no one will, because nobody else is starting from "every fact has a score, every score has a source, it flags contradictions."
+If they're wrong, you'll know in 18 months because someone will have built a better answer. SciPot starts from facts with a score and a source, and records where sources contradict each other.
 
 ---
 
@@ -106,7 +106,7 @@ If they're wrong, you'll know in 18 months because someone will have built a bet
 
 <CardGroup cols={2}>
   <Card title="How SciPot is different" icon="bullseye-arrow" href="/big-picture/how-scipot-is-different">
-    Side-by-side with vector DBs, memory layers, and OpenAI File Search.
+    Managed RAG, vector databases and memory for agents, side by side (December 2026).
   </Card>
   <Card title="When to use SciPot" icon="circle-question" href="/big-picture/when-to-use-scipot">
     And — equally important — when not to.

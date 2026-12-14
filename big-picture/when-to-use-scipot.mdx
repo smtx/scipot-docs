@@ -16,15 +16,15 @@ So: when is SciPot the right answer, and when isn't it?
 
 If your AI is recommending which trade to execute, which patient protocol to follow, which contract clause to accept, or which engineering decision to make — you need to know *how much to trust* what it says.
 
-A confident-sounding answer from a vanilla RAG pipeline is dangerous in these contexts. SciPot's POT Score tells your agent (and the human reviewing the agent) exactly how confident the underlying knowledge is. A `0.95` fact and a `0.42` fact get treated differently, automatically.
+A confident-sounding answer from a vanilla RAG pipeline is dangerous in these contexts. SciPot's POT Score gives your agent (and the human reviewing the agent) a score for how well the underlying knowledge is supported, so a `0.95` fact and a `0.42` fact can be treated differently.
 
-**Smell test:** Could a wrong answer cost more than $1,000 in money, time, reputation, or compliance risk? → SciPot.
+**Smell test:** Could a wrong answer cause real harm to money, time, reputation or compliance? → SciPot.
 
 ### 2. Your domain has experts whose judgment matters
 
 If there are people in your organization whose word actually *counts* on certain topics — the CFO on pricing, the lead engineer on architecture, the head of legal on compliance — SciPot treats them as Human Curators with first-class API support.
 
-They can promote facts to Constitutional level. They can resolve contradictions. They can approve or disapprove extracted facts with audit-trailed records. Their input doesn't get washed away by the next extraction batch.
+They can raise a fact's score and amend the Constitution. They can resolve contradictions. They can approve or disapprove extracted facts with audit-trailed records. Their input doesn't get washed away by the next extraction batch.
 
 **Smell test:** Is there at least one person whose answer you'd take over the LLM's, on at least one topic? → SciPot.
 
@@ -74,7 +74,7 @@ If you want "remember what the user said earlier in this thread" — that's sess
 
 ### 4. You're prototyping and setup time matters more than trust
 
-If you're hacking together a demo for a Friday investor pitch, SciPot's full setup (POT creation, Constitution authoring, ingestion, edge detection) is friction you don't need. OpenAI File Search will get you a working demo in 20 minutes.
+If you're hacking together a demo for a Friday investor pitch, SciPot's full setup (POT creation, Constitution authoring, ingestion, edge detection) is friction you don't need. File search in OpenAI's Responses API is a quick way to a working demo.
 
 **The honest reason:** SciPot's value is most visible in production, on real data, over months. In a 48-hour hackathon, that value won't have time to materialize.
 
@@ -82,7 +82,7 @@ If you're hacking together a demo for a Friday investor pitch, SciPot's full set
 
 SciPot's full power requires at least one Human Curator — someone who can write the Constitution, resolve contradictions, and approve high-stakes facts. If your operational reality is "no one will ever look at this; it has to be fully autonomous," SciPot will still work, but you're paying for capability you can't activate.
 
-**The honest reason:** The Agentic Curator handles ~80% of maintenance. The remaining 20% — the part that determines whether the system stays trustworthy as it grows — needs a human.
+**The honest reason:** The Agentic Curator handles routine maintenance, such as ingestion, edge detection and score propagation. A person still needs to review contradictions and decide what stays in the POT.
 
 ---
 
@@ -96,7 +96,7 @@ SciPot's full power requires at least one Human Curator — someone who can writ
 ### "We're building a developer-facing AI agent that answers questions about our API"
 
 - **SciPot** if your API surface has multiple versions, deprecated endpoints, and edge cases where being subtly wrong is dangerous.
-- **OpenAI File Search** if your docs are clean, versioned, and you trust the LLM to handle disambiguation.
+- **File search in OpenAI's Responses API** if your docs are clean and versioned, and the model can handle disambiguation on its own.
 
 ### "We're building a customer support bot"
 

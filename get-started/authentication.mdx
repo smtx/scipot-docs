@@ -150,7 +150,7 @@ When a limit is hit, the API answers `429 Too Many Requests` with a structured `
 **When the trial ends**, every request other than a `GET` or a `DELETE` returns `402` with code `TRIAL_EXPIRED`, retrieval included. `GET` endpoints keep working so you can export your facts and documents, `DELETE` so you can remove them, and the billing endpoints so you can upgrade with the same key. Your data is kept for 30 days after the trial ends; upgrade within that window and everything is where you left it.
 
 <Tip>
-Want a brain for yourself rather than an API for your app? [MaBrain](https://mabra.in) is free, with $5 of credit every month.
+Want a brain for yourself rather than an API for your app? [MaBrain](https://mabra.in) is the personal product.
 </Tip>
 
 ## Multiple workspaces
@@ -169,7 +169,7 @@ curl -X POST "https://api.scipot.ai/integrator/workspaces" \
   -d '{"name": "Acme Corp", "slug": "acme"}'
 ```
 
-A workspace is a **hard data boundary**. Facts, POTs, documents, jobs, and edges from one workspace are never visible from another — even with the same integrator key.
+Each request is scoped to one workspace, named in `X-Workspace-ID`. A key can only name workspaces of its own integrator; any other workspace answers 403 `WORKSPACE_ACCESS_DENIED`. Facts, POTs, documents, jobs, and edges are stored under the workspace they belong to, and a POT or job looked up from a different workspace answers 404. The same key can name any workspace of its integrator, so the workspace limits what each request sees, not what a key can reach.
 
 ## Request anatomy
 

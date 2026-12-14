@@ -208,7 +208,7 @@ Codes are stable across versions. We never repurpose a code; we may add new ones
 |---|---|---|---|---|
 | `INTERNAL_ERROR` | 500 | Unhandled server error. | Retry once. If persistent, file an issue with the `request_id`. | Yes (once) |
 | `INTERNAL_DATABASE` | 503 | Database temporarily unavailable. | Retry with backoff. | Yes |
-| `INTERNAL_DEPENDENCY` | 503 | Downstream service (Pinecone, S3, OpenAI) unavailable. | Retry with backoff. | Yes |
+| `INTERNAL_DEPENDENCY` | 503 | Downstream service (the vector store, S3 or the LLM provider) unavailable. | Retry with backoff. | Yes |
 
 ### Extraction profiles and preview
 

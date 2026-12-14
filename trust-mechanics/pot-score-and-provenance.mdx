@@ -1,7 +1,7 @@
 ---
 title: "POT Score & Provenance"
 sidebarTitle: "POT Score & Provenance"
-description: "Every fact has a score. Every score has a source. Here's exactly how the system computes both, propagates one through the other, and lets you query against either."
+description: "Every fact has a score. Every score has a source. This page explains how the system computes both, propagates one through the other, and lets you query against either."
 ---
 
 import { Fact } from '/snippets/fact.jsx';
@@ -9,7 +9,7 @@ import { Fact } from '/snippets/fact.jsx';
 
 POT Score (Proof of Truth) is the numeric certainty layer SciPot applies to every fact. It's a calibrated 0.0–1.0 value that propagates through the knowledge graph, gets demoted by contradictions, gets boosted by independent corroboration. Time does not lower it: whether a fact is still in force is a [separate field](/trust-mechanics/validity).
 
-Every score is anchored to **provenance**: a structured record of where the fact came from, what extraction method produced it, who approved it (if anyone), and when it was last validated. Score and provenance are not separate concerns — a score without provenance is just a number, and a provenance without a score is metadata. Together, they're the receipt your agent (or you) needs to decide whether to act on a fact.
+Every score is anchored to **provenance**: a structured record of where the fact came from and which extraction profile produced it. Score and provenance are not separate concerns — a score without provenance is just a number, and a provenance without a score is metadata. Together, they're the receipt your agent (or you) needs to decide whether to act on a fact.
 
 ## See it in one curl
 
@@ -23,39 +23,45 @@ Returns:
 ```json
 {
   "id": "01971abc-...",
+  "pot_id": "01971aaa-...",
   "content": "Enterprise pricing has a floor of $25K ARR.",
-  "pot_score": 0.95,
-  "level": "VERIFIED",
+  "pot_score": 0.62,
+  "level": "SUPPORTED",
+  "document_id": "01971def-...",
   "provenance": {
-    "type": "human_curated",
+    "type": "extracted",
     "sources": [
       {
-        "document_id": "01971def-...",
-        "title": "Pricing decisions memo, 2026-02-14",
-        "section": "section 3.2 — Enterprise floor",
-        "reliability": "high"
+        "source_type": "markdown",
+        "location": "pricing-decisions-2026-02-14.md",
+        "authority": "expert",
+        "authority_weight": 0.62
       }
     ],
-    "extraction_method": "manual",
-    "curated_by": "user_cfo_001",
-    "curated_at": "2026-02-14T16:32:00Z"
+    "profile_id": null,
+    "profile_version": null
+  },
+  "location": {
+    "section_path": "## Enterprise > ### Enterprise floor",
+    "source_text": "The enterprise floor is $25K ARR."
   }
 }
 ```
 
 That's the receipt: a number, a source, and a custody chain.
 
-## The 5-tier external model
+## The six levels
 
-When you're explaining POT Score to humans (your team, your investors, your end-users), the 5-tier model is the right one:
+Every fact carries its score and a `level`, one of six values. These are the exact strings the API returns in `level` and accepts in the `levels` filter:
 
-| Score Range | Level | What it means |
+| Score range | Level | What it means |
 |---|---|---|
-| 1.0 | **CONSTITUTION** | Foundational axiom set by a Human Curator. Immutable except through explicit governance. Defines the domain. |
-| 0.85–0.99 | **VERIFIED** | Multiple independent sources or active human validation. Established knowledge. |
-| 0.50–0.84 | **EXTRACTED** | Extracted from a documented source with clear provenance. Reliability depends on source quality. |
-| 0.30–0.49 | **INFERRED** | Derived by automated reasoning or edge propagation. Useful as a working hypothesis. |
-| 0.00–0.29 | **PENDING** | Recently ingested, awaiting classification. Available for retrieval but marked unverified. |
+| 1.0 | **CONSTITUTION** | Foundational axiom set by a Human Curator. Changed only by an explicit Human Curator action. Defines the domain. |
+| 0.80–0.99 | **VERIFIED** | Multiple independent sources or active human validation. Established knowledge. |
+| 0.60–0.79 | **SUPPORTED** | Extracted from a documented source with clear provenance, or from a source type that vouches for it. Reliability depends on source quality. |
+| 0.40–0.59 | **INFERRED** | The default for a fact extracted from one document (0.50), or derived by edge propagation. Useful as a working hypothesis. |
+| 0.20–0.39 | **HYPOTHESIS** | Weak or tentative. Available for retrieval, with little support. |
+| 0.00–0.19 | **SPECULATION** | Little or no support. |
 
 What each level looks like on a fact:
 
@@ -64,20 +70,6 @@ What each level looks like on a fact:
 <Fact score={0.62} title="Enterprise deals start at $20K ARR." source="sales-deck-2025.pptx, slide 14" flag="contradicts the fact above" />
 <Fact score={0.41} title="Customers above $25K ARR renew at a higher rate." source="inferred from 3 facts · derives_from edges" />
 <Fact score={0.12} title="A usage-based enterprise tier is under discussion." source="meeting-notes-2026-09-30.md · not yet supported" />
-
-<Note>
-**Two tables, same idea.** The API enum returned in `fact.level` uses a **6-tier internal model** that splits PENDING into HYPOTHESIS (0.20–0.39) and SPECULATION (0.00–0.19), and renames EXTRACTED → SUPPORTED with a finer threshold. The two views are intentional: humans read the 5-tier model; APIs return the 6-tier enum. The exact mapping:
-
-| 5-tier external | Score range | 6-tier API enum (returned in `fact.level`) |
-|---|---|---|
-| CONSTITUTION | 1.0 | CONSTITUTION |
-| VERIFIED | 0.85 – 0.99 | VERIFIED (0.80–0.99) |
-| EXTRACTED | 0.50 – 0.84 | SUPPORTED (0.60–0.79) |
-| INFERRED | 0.30 – 0.49 | INFERRED (0.40–0.59) |
-| PENDING | 0.00 – 0.29 | HYPOTHESIS (0.20–0.39) / SPECULATION (0.00–0.19) |
-
-See the [API Reference](/api-reference/introduction) for the exact enum values used in responses.
-</Note>
 
 ## Initial scoring
 
@@ -109,7 +101,7 @@ The hard cap of **0.99** is intentional: only Constitutional axioms reach 1.0, a
 base_score          = 0.50
 multi_source_boost  = min(0.05 × 2, 0.20) = 0.10
 authority_boost     = 0.10
-initial_score       = min(0.50 + 0.10 + 0.10, 0.99) = 0.70 → EXTRACTED
+initial_score       = min(0.50 + 0.10 + 0.10, 0.99) = 0.70 → SUPPORTED
 ```
 
 ### The kind of source sets the starting score
@@ -156,7 +148,7 @@ elif target.score >= 0.70:          flag, priority = high
 else:                                flag, priority = normal
 ```
 
-This is a deliberate architectural choice. A newer fact might represent an update (price changed) or an error (LLM hallucinated). Only human judgment can determine which. The system preserves both facts and surfaces the conflict — it never silently drops established knowledge.
+This is a deliberate architectural choice. A newer fact might represent an update (price changed) or an error (LLM hallucinated). Only human judgment can determine which. The system keeps both facts and records the conflict as a `contradicts` link for a curator to review.
 
 [More on contradiction handling →](/trust-mechanics/contradiction-detection)
 
@@ -188,26 +180,23 @@ Every fact carries structured provenance:
 
 ```typescript
 provenance: {
-  type: "extracted" | "manual" | "inferred" | "imported" | "human_curated",
-  sources: Array<{
-    document_id: string,
-    title: string,
-    section?: string,
-    page?: number,
-    reliability: "high" | "medium" | "low",
-    author?: string,
-    date?: string,
+  type: string,                        // "extracted", "manual", "inferred", "imported", ...
+  sources: Array<{                     // one entry today; the keys depend on how the fact came in
+    source_type?: string,              // the file format of the document ("markdown", "pdf", ...)
+    location?: string,                 // the document's path or URL, as sent in source.path
     authority?: string,                // source type key the fact started with (0.7.43.0+)
     authority_weight?: number,         // that type's weight at the time
-    contributor_id?: string            // registered contributor who brought the source in (0.7.60.0+)
+    contributor_id?: string,           // registered contributor who brought the source in (0.7.60.0+)
+    episode_id?: string,               // the session it was written in
+    basis_quote?: string               // a contribution's own words it is based on
   }>,
-  extraction_method: string,           // e.g. "gpt-4o-mini chunk extraction v2"
-  curated_by?: string,                 // Human Curator who promoted/approved
-  curated_at?: string,                 // ISO timestamp of last curation
+  derivation?: object | null,          // how an inferred fact was derived
   profile_id?: string | null,          // extraction profile applied (API 0.5.0.0+)
   profile_version?: number | null      // the immutable version of that profile
 }
 ```
+
+The passage a fact comes from is not in `provenance`: it is the fact's `location` (`section_path`, `source_text`, and for spreadsheets the sheet and cell), next to `document_id`. Curations are recorded as score changes with a `curation_id`; the fact's `validation_status` says whether it was validated, disputed or rejected.
 
 ### Which profile produced this fact
 
@@ -272,7 +261,7 @@ Earlier versions documented an optional exponential decay per fact. Nothing ever
 
 ## What you get in production
 
-A scored, sourced fact graph that your agents can query with explicit certainty filters, plus an audit trail for every claim. The system gets sharper as Human Curators promote facts to VERIFIED; it gets safer because contradictions never get averaged away; it gets more useful as edges accumulate and score propagation runs.
+A scored, sourced fact graph that your agents can query with explicit certainty filters, plus each fact's source documents and the record of its curations. The system gets sharper as Human Curators promote facts to VERIFIED; it gets safer because contradictions are recorded as `contradicts` links for review rather than merged; it gets more useful as edges accumulate and score propagation runs.
 
 This is the unit of trust. Everything else in SciPot — Constitution, Curators, Contradictions, Retrieval — composes on top.
 
@@ -280,9 +269,9 @@ This is the unit of trust. Everything else in SciPot — Constitution, Curators,
 
 <CardGroup cols={2}>
   <Card title="Constitution" icon="landmark" href="/trust-mechanics/constitution">
-    The axiomatic foundation of every POT. Score 1.0, immutable except by explicit governance.
+    The axiomatic foundation of every POT. Score 1.0, changed only by an explicit Human Curator action.
   </Card>
   <Card title="Contradiction Detection" icon="triangle-exclamation" href="/trust-mechanics/contradiction-detection">
-    What happens when two facts disagree. (Spoiler: the system flags, never silences.)
+    What happens when two facts disagree: the conflict is recorded as a `contradicts` link for review.
   </Card>
 </CardGroup>

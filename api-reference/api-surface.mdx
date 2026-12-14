@@ -131,8 +131,8 @@ The axioms — POT Score = 1.0. They are never edited or deleted: an axiom is ad
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/pots/{pot_id}/constitution/with-edges` | Get the Constitution with all edges between axioms. |
-| POST | `/pots/{pot_id}/constitution/facts` | Add a new Constitutional axiom (Human Curator action), with its `kind` (`fact`, `rule` or `scope`). At most 10 active axioms per POT. |
-| PATCH | `/pots/{pot_id}/constitution/facts/{axiom_id}` | `{"active": false, "reason": "..."}` deactivates an axiom, `{"active": true}` reactivates it (0.7.6.0+), `{"kind": "scope"}` reclassifies it (0.7.53.0+). A deactivated axiom stays stored (`GET /pots/{pot_id}` lists it with `active: false`) but extraction, deduplication, retrieval, edge detection and score propagation skip it, and its edges are hidden. `409` when reactivating would exceed 10 active. The re-scoring runs as a job (`repropagation_job_id`). |
+| POST | `/pots/{pot_id}/constitution/facts` | Add a new Constitutional axiom (Human Curator action), with its `kind` (`fact`, `rule` or `scope`). |
+| PATCH | `/pots/{pot_id}/constitution/facts/{axiom_id}` | `{"active": false, "reason": "..."}` deactivates an axiom, `{"active": true}` reactivates it (0.7.6.0+), `{"kind": "scope"}` reclassifies it (0.7.53.0+). A deactivated axiom stays stored (`GET /pots/{pot_id}` lists it with `active: false`) but extraction, deduplication, retrieval, edge detection and score propagation skip it, and its edges are hidden. The re-scoring runs as a job (`repropagation_job_id`). |
 | GET | `/pots/{pot_id}/constitution/source-types` | The POT's source types: `key`, `label`, `weight` (0.20–0.79), `description`, `active`. |
 | POST | `/pots/{pot_id}/constitution/source-types` | Add a source type. At most 12 active. |
 | PATCH | `/pots/{pot_id}/constitution/source-types/{key}` | Change a type, or switch it off. A new weight queues a job that moves the facts that started with the old one (`job_id`). |

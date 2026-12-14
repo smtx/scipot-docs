@@ -24,7 +24,7 @@ If you don't have an API key yet, see [Authentication & API Keys →](/get-start
   </Step>
 
   <Step title="Create your first POT">
-    A POT is a knowledge container with a Constitution: 3 to 10 foundational axioms, each an object with a `content` string. The Constitution defines what's true in the domain and what falls outside it. Without it, the POT has no anchor.
+    A POT is a knowledge container with a Constitution: at least 3 foundational axioms, each an object with a `content` string. The Constitution defines what's true in the domain and what falls outside it. Without it, the POT has no anchor.
 
     <CodeGroup>
     ```bash curl
@@ -104,7 +104,7 @@ If you don't have an API key yet, see [Authentication & API Keys →](/get-start
     ```
     </CodeGroup>
 
-    The response is `201 Created` with the POT (`id`, `slug`, `workspace_id`, `name`, `description`, `domain`, `constitution`, `created_at`, `updated_at`). Save the `id` field. You'll use it as `{pot_id}` in every subsequent call. `400` means that slug already exists in the workspace, `422` an invalid Constitution (fewer than 3 or more than 10 axioms, or an empty `content`), and `429` that the workspace has reached its POT quota.
+    The response is `201 Created` with the POT (`id`, `slug`, `workspace_id`, `name`, `description`, `domain`, `constitution`, `created_at`, `updated_at`). Save the `id` field. You'll use it as `{pot_id}` in every subsequent call. `400` means that slug already exists in the workspace, `422` an invalid Constitution (fewer than 3 axioms, or an empty `content`), and `429` that the workspace has reached its POT quota.
 
     ```bash
     export POT_ID="01971abc-..."

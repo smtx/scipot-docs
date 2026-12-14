@@ -96,7 +96,7 @@ Detection runs at three moments:
 
 After every document is ingested and facts are extracted, the post-ingestion step runs Constitution edge detection: every new fact is checked against every Constitutional axiom, and `SUPPORTS` / `CONTRADICTS` edges are created with confidence scores.
 
-This is fast and cheap because the Constitution is small (3–10 axioms per POT). It catches the most important class of contradictions: new facts that conflict with the foundational axioms.
+This is fast and cheap because the Constitution is small (at least 3 axioms per POT). It catches the most important class of contradictions: new facts that conflict with the foundational axioms.
 
 ### 2. Post-ingestion, against similar facts
 

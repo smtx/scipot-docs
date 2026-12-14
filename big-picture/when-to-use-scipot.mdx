@@ -18,7 +18,7 @@ If your AI is recommending which trade to execute, which patient protocol to fol
 
 A confident-sounding answer from a vanilla RAG pipeline is dangerous in these contexts. SciPot's POT Score tells your agent (and the human reviewing the agent) exactly how confident the underlying knowledge is. A `0.95` fact and a `0.42` fact get treated differently, automatically.
 
-**Smell test:** Could a wrong answer cost more than $1,000 in money, time, reputation, or compliance risk? → SciPot.
+**Smell test:** Could a wrong answer cause real harm to money, time, reputation or compliance? → SciPot.
 
 ### 2. Your domain has experts whose judgment matters
 
@@ -82,7 +82,7 @@ If you're hacking together a demo for a Friday investor pitch, SciPot's full set
 
 SciPot's full power requires at least one Human Curator — someone who can write the Constitution, resolve contradictions, and approve high-stakes facts. If your operational reality is "no one will ever look at this; it has to be fully autonomous," SciPot will still work, but you're paying for capability you can't activate.
 
-**The honest reason:** The Agentic Curator handles ~80% of maintenance. The remaining 20% — the part that determines whether the system stays trustworthy as it grows — needs a human.
+**The honest reason:** The Agentic Curator handles routine maintenance, such as ingestion, edge detection and score propagation. A person still needs to review contradictions and decide what stays in the POT.
 
 ---
 

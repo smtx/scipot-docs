@@ -9,9 +9,9 @@ Curation is the deliberate, ongoing work of keeping a Company Brain accurate, ca
 | Role | What it does | When it acts | Where the buck stops |
 |---|---|---|---|
 | **Agentic Curator** | Ingestion, extraction, edge detection, score propagation, obvious contradiction flagging | Continuously (24/7), reactively, on every write | No — its outputs are reviewable and reversible |
-| **Human Curator** | Constitution governance, complex contradiction resolution, fact promotion to VERIFIED, expertise-weighted contributions | When the Agentic Curator surfaces something or when a domain expert volunteers a fact | **Yes** — Human Curator decisions are the system's ground truth |
+| **Human Curator** | Constitution governance, complex contradiction resolution, curation of facts, expertise-weighted contributions | When the Agentic Curator surfaces something or when a domain expert volunteers a fact | **Yes** — Human Curator decisions are the system's ground truth |
 
-Both roles share a fact graph. Both produce `CurationRecord` audit entries. The difference is authority: the Agentic Curator approximates; the Human Curator decides.
+Both roles share a fact graph. Curations produce `CurationRecord` audit entries. The difference is authority: the Agentic Curator approximates; the Human Curator decides.
 
 ## The Agentic Curator
 
@@ -20,8 +20,8 @@ The Agentic Curator is not a single agent — it's a set of automated services t
 - **Ingestion pipeline.** Documents come in (PDF, DOCX, MD, plain text), get chunked, get fact-extracted by an LLM, get embedded, get persisted with initial scores.
 - **Edge detection.** After ingestion, the system detects relationships between facts: SUPPORTS, CONTRADICTS, REFINES, DERIVES_FROM, plus structural edges (IS_PART_OF, EXTENDS, CITES, RELATED_TO), SUPERSEDES and RESTATES.
 - **Score propagation.** When a new fact lands, scores ripple through the graph: supports boost their targets, contradicts get flagged, derives_from caps its derived facts.
-- **Contradiction triage.** Obvious contradictions (clear, atomic, complementary claims) get flagged with severity. Complex ones get surfaced to Human Curators.
-- **Decay management.** Time-sensitive facts (those with non-zero λ) get their scores updated on read.
+- **Contradiction triage.** Obvious contradictions (clear, atomic, complementary claims) get flagged. Complex ones get surfaced to Human Curators.
+- **Currency.** Whether a fact is still in force is worked out for the day you ask about. Time does not lower a score.
 
 You don't usually invoke the Agentic Curator directly — it runs as a side effect of every ingestion, every edge detection call, every fact write. But you *can* trigger specific operations:
 
@@ -55,7 +55,7 @@ A Human Curator's powers:
 4. **Amend the Constitution** — the only role that can.
 5. **Approve or reject contributed facts** from non-curator users.
 
-Every Human Curator action creates a `CurationRecord` audit entry: who did what, when, with what rationale, and (for amendments) what the prior state was.
+Every curation creates a `CurationRecord` audit entry: who curated, when, with what rationale, and the score before and after.
 
 ### Curate an extracted fact
 
@@ -86,7 +86,7 @@ curl -X POST "https://api.scipot.ai/pots/{pot_id}/facts/{fact_id}/curate" \
 
 ## Contributors — humans who aren't full Curators
 
-Not everyone in an organization is a Curator, but lots of people have useful knowledge. SciPot supports a **Contributor** role: trusted humans who can submit new facts that the system scores based on their declared expertise.
+Not everyone in an organization is a Curator, but lots of people have useful knowledge. SciPot supports a **Contributor** role: people who can submit new facts. The system scores those facts from the expertise registered for the contributor.
 
 ```bash
 curl -X POST "https://api.scipot.ai/pots/{pot_id}/facts/contribute" \
@@ -139,17 +139,21 @@ The system rewards being right, not being loud.
 ## Audit trail — every curation action is recorded
 
 ```typescript
+// GET /pots/{pot_id}/facts/{fact_id}/curations → { fact_id, curations: CurationRecord[], total, approve_count, disapprove_count }
 CurationRecord: {
   id: string,
   pot_id: string,
-  fact_id: string,                       // or null for Constitution actions
-  action: "approve" | "disapprove" | "promote" | "demote" | "amend_constitution" | "resolve_contradiction",
-  prior_state: object,                   // for amendments
-  new_state: object,
-  curator_id: string,
-  rationale: string,                     // free text, required for non-trivial actions
-  timestamp: string,
-  related_records: string[]              // links to prior records, contradicting facts, etc.
+  fact_id: string,
+  action: "approve" | "disapprove",
+  contributor_id: string | null,         // the registered contributor who curated
+  expertise_evaluation: object,          // how their expertise matched the fact's domain
+  rationale: string | null,
+  score_before: number,
+  score_after: number,
+  score_delta: number,
+  influence_factor: number | null,
+  created_at: string,
+  revoked_at: string | null              // null while the curation is active
 }
 ```
 
@@ -159,12 +163,11 @@ That's the difference between a knowledge base that has memory and a knowledge b
 
 ## When the Agentic and Human Curators disagree
 
-The Agentic Curator's defaults are designed to be cautious — it never silently overrules a Human Curator. Specifically:
+The Agentic Curator's defaults are designed to be cautious. A later automated step does not drop a person's curation: when scores are propagated again, an active curation is applied again on top of the fact's score. Each curation is recorded, so a person can review it. Specifically:
 
 - An Agentic Curator cannot promote a fact above VERIFIED (max auto-score is 0.95).
-- An Agentic Curator cannot delete a fact set or approved by a Human Curator.
 - An Agentic Curator cannot amend the Constitution.
-- If an Agentic Curator's contradiction-detection produces a CONTRADICTS edge against a Human-Curated fact, the edge is flagged at high or critical priority and surfaces in the review queue.
+- If an Agentic Curator's contradiction-detection produces a CONTRADICTS edge against a Human-Curated fact, the edge is kept for a curator to review.
 
 If you want the Agentic Curator to be more or less aggressive, that's a per-POT configuration. The defaults are conservative because of the asymmetric cost of mistakes — silently corrupting a Company Brain is much more expensive than missing a borderline promotion.
 
@@ -191,7 +194,7 @@ curl "https://api.scipot.ai/pots/{pot_id}/facts?sort_by=created_at&sort_order=de
 
 Combine these into your own internal curator dashboard, or use SciPot's own `GET /integrator/dashboard` and `GET /integrator/usage/summary` for a workspace-wide view of what's pending.
 
-A good curation workflow: filter for the queue → resolve / promote / disapprove → recompute → move on. Time-boxed weekly is realistic for a small team; daily for a large one.
+A good curation workflow: filter for the queue → resolve / approve / disapprove → recompute → move on. Time-boxed weekly is realistic for a small team; daily for a large one.
 
 ---
 

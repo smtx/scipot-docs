@@ -50,7 +50,7 @@ One builder voice on public surfaces. The landing is shorter and more aphoristic
 - *"Your RAG retrieves. SciPot **knows**."* — the comparison with retrieval pipelines.
 - *"Try building that in a weekend."* — scipot.ai closing line.
 
-**Names.** POT = Knowledge Pot; POT Score = Proof of Truth. Never "POT (Proof of Truth)". Deployment modes: **SciPot Cloud**, **SciPot Sovereign** (never "BYOC" in public copy). Products on the API: **MaBrain** and **KB2B** by their own names. "SciPot Makers" and "SciPot Teams" are investor-surface names only. **SciPot BlackBox** is an idea and never appears on a public surface.
+**Names.** POT = Knowledge Pot; POT Score = Proof of Truth. Never "POT (Proof of Truth)". Deployment mode: **SciPot Cloud**. Products on the API: **MaBrain** and **KB2B** by their own names. "SciPot Makers" and "SciPot Teams" are investor-surface names only.
 
 **Private surfaces** (`/pitch`, `/tech-pitch`, `/manifesto`) share the visual system and keep their own register: market figures, strategy, roadmap and confidential notes are fine there and nowhere else.
 

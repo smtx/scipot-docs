@@ -137,10 +137,7 @@ curl -X POST "https://api.scipot.ai/pots/{pot_id}/edges/detect" \
 
 Every detected edge has a `weight` (0.0–1.0) representing the strength of the relationship, plus structured `provenance` (which method detected it: LLM, deterministic-rule, manual, etc.).
 
-For `CONTRADICTS` specifically, the system also records:
-
-- A `priority` based on what was contradicted (Constitution = critical; high-certainty fact = high; standard = normal).
-- A `status`: `flagged_for_review`, `resolved_by_curator`, or `auto_dismissed` (only for low-confidence edges below a configurable threshold).
+A `CONTRADICTS` edge stays open until a curator resolves it (see below). Resolving changes its type to `resolved_contradiction`.
 
 ## Why contradictions are never auto-resolved
 
@@ -210,7 +207,7 @@ curl -X POST "https://api.scipot.ai/pots/{pot_id}/edges/{edge_id}/stances" \
 - `"confirm_a"` / `"confirm_b"` — the contributor believes the fact the edge starts from (A, `from_id`) or the one it points to (B, `to_id`) is correct.
 - `"dismiss"` — the contradiction is not real or not relevant.
 
-A stance applies a small score change to both facts, weighted by the contributor's expertise (the response lists it in `score_impact`).
+A `confirm_a` or `confirm_b` stance applies a small score change to both facts, weighted by the contributor's expertise (the response lists it in `score_impact`).
 
 ### Finalise the resolution
 
@@ -257,7 +254,7 @@ curl -X DELETE "https://api.scipot.ai/pots/{pot_id}/edges/{edge_id}/resolve" \
   -H "X-Workspace-ID: $SCIPOT_WORKSPACE"
 ```
 
-Demotions are undone; the edge returns to `flagged_for_review`. The revert is itself audit-trailed.
+The score changes are undone and the edge is `contradicts` again.
 
 ### Finding open contradictions
 
@@ -311,13 +308,13 @@ return { answer: result.answer };
 
 The choice is yours. SciPot gives you the contradiction; you decide what to do with it.
 
-## What this gives you that nothing else does
+## What you get from contradiction flags
 
 You're trading a small amount of complexity (a review queue, a per-POT contradiction policy, occasional human attention) for a large amount of safety:
 
-- Your agent will never silently average two opposing claims into a fluent lie.
-- Your post-mortem on an agent mistake will tell you exactly which sources were involved.
-- Your knowledge base will not silently lose established knowledge when an LLM hallucinates a contradictory fact.
+- A contradiction between facts is recorded as a `contradicts` link and returned with the answer, so an agent that reads those facts can see the disagreement instead of merging the two claims into one answer.
+- When you review an agent's mistake, the facts behind its answer come with their source, so you can see which documents were involved.
+- A contradiction is recorded as a `contradicts` link for a curator to review, and a curation stays on its fact when scores are propagated again. A new fact that contradicts an approved one does not remove it or its curation.
 - You can audit "what we believed about X on date Y" and get a real answer.
 
 That is the extra work. In return, an agent that answers from a POT can show which facts it used, where each one came from and where the sources disagree, so a person can catch a wrong answer before anyone acts on it.

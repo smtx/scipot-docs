@@ -34,7 +34,7 @@ _Search vectors moved to a new store._
 
 ### Fixed
 
-- **A plural acronym at the end of a sentence in a POT's manual `about` text** (for example `KPIs.`) was refused as a name. It is now accepted. A capitalised word after a sentence's first, or an all-capitals word of four letters or more that is not a known acronym, is still refused.
+- **A plural acronym at the end of a sentence in a POT's manual `about` text** (for example `KPIs.`) was refused as a name. It is now accepted. A capitalised word that is not the first word of a sentence, or an all-capitals word of four letters or more that is not a known acronym, is still refused.
 
 ---
 
@@ -52,7 +52,7 @@ _One request for everything needed to answer a question._
 
 ## 0.7.106.0 — 2026-10-25
 
-_Each POT says what it knows._
+_Each POT gets a short text about what it holds._
 
 ### Added
 
@@ -206,7 +206,7 @@ _Personal data is anonymised by default on SciPot Cloud._
 
 ### Changed
 
-- **`DELETE /pots/{pot_id}/facts/{fact_id}` refuses a fact that other live documents are recorded as copies of.** It answers `409` `FACT_HAS_COPIES` with `{code, message, fact_id, pot_id, copies: [{document_id, filename}] (at most 50), copies_total, truncated, fix}` and changes nothing. `fix` suggests disapproving the fact with `POST .../curate` if it is false. `force=true` deletes it as before and drops its copy records. A fact nobody copied deletes as always.
+- **`DELETE /pots/{pot_id}/facts/{fact_id}` refuses a fact that other live documents are recorded as copies of.** It answers `409` `FACT_HAS_COPIES` with `{code, message, fact_id, pot_id, copies: [{document_id, filename}] (at most 50), copies_total, truncated, fix}` and changes nothing. `fix` suggests disapproving the fact with `POST .../curate` if it is false. `force=true` deletes it as before and drops its copy records. A fact that no other document holds as a copy is deleted as before.
 
 ---
 
@@ -267,7 +267,7 @@ _A repeal cannot override a rule._
 
 ### Fixed
 
-- **A fact's passage is the document's own text, in its own language.** Extraction now asks for the sentence a fact comes from, copied as written, and checks it against the document. In a brain in one language fed a document in another, facts used to lose their passage; they now keep the original.
+- **A fact's passage is the document's own text, in its own language.** Extraction now asks for the sentence a fact comes from, copied as written, and checks it against the document. When a document was in a different language from the POT, its facts used to lose their passage; they now keep the original.
 - **Page numbers are back for PDFs.** One-page PDFs, PDFs converted as forms, plain text and `content` uploads still have no page.
 - **Plain-text documents without `#` headings get sections** from lines such as `N. Title`, `N.N Title` and `Artículo N`.
 - **Backslash escapes added by Google Docs Markdown export** (before a full stop or a hyphen) are removed before indexing and extraction, so passages and `section_path` read clean.
@@ -302,7 +302,7 @@ _A repeal cannot override a rule._
 
 - **A discarded copy is recorded.** When deduplication discards a fact as a copy of a fact already stored in the POT, the new document is recorded as a copy of that fact. A copy is not a source and not support: the fact, its score and its level do not change.
 - **Deleting a document whose facts another live document holds as copies is refused:** `409` `DOCUMENT_FACTS_HELD_ELSEWHERE` with `{code, message, document_id, blocking_total, blocking_pairs_total, blocking: [{fact_id, pot_id, document_id, kind}] (at most 50), blocking_documents (at most 50), truncated}`. Delete the other documents or those facts first. A copy whose document is gone does not block.
-- **Concurrent deletes.** A second `DELETE /documents/{id}` while one is running is `409` `DOCUMENT_BEING_DELETED`. A cascade that stalls past five minutes and loses its mark stops with `409` `DOCUMENT_DELETION_INTERRUPTED`. Retry.
+- **Concurrent deletes.** A second `DELETE /documents/{id}` while one is running is `409` `DOCUMENT_BEING_DELETED`. A cascade that stalls for more than five minutes loses its deletion mark and stops, before deleting anything more, with `409` `DOCUMENT_DELETION_INTERRUPTED`. Retry.
 - **`PotDeletionDetail.copies_removed`.** Deleting a single fact stays allowed and drops its copy records.
 
 ### Fixed

@@ -56,7 +56,7 @@ Every fact carries its score and a `level`, one of six values. These are the exa
 
 | Score range | Level | What it means |
 |---|---|---|
-| 1.0 | **CONSTITUTION** | Foundational axiom set by a Human Curator. Immutable except through explicit governance. Defines the domain. |
+| 1.0 | **CONSTITUTION** | Foundational axiom set by a Human Curator. Changed only by an explicit Human Curator action. Defines the domain. |
 | 0.80–0.99 | **VERIFIED** | Multiple independent sources or active human validation. Established knowledge. |
 | 0.60–0.79 | **SUPPORTED** | Extracted from a documented source with clear provenance, or from a source type that vouches for it. Reliability depends on source quality. |
 | 0.40–0.59 | **INFERRED** | The default for a fact extracted from one document (0.50), or derived by edge propagation. Useful as a working hypothesis. |
@@ -269,7 +269,7 @@ This is the unit of trust. Everything else in SciPot — Constitution, Curators,
 
 <CardGroup cols={2}>
   <Card title="Constitution" icon="landmark" href="/trust-mechanics/constitution">
-    The axiomatic foundation of every POT. Score 1.0, immutable except by explicit governance.
+    The axiomatic foundation of every POT. Score 1.0, changed only by an explicit Human Curator action.
   </Card>
   <Card title="Contradiction Detection" icon="triangle-exclamation" href="/trust-mechanics/contradiction-detection">
     What happens when two facts disagree: the conflict is recorded as a `contradicts` link for review.

@@ -9,7 +9,7 @@ Curation is the deliberate, ongoing work of keeping a Company Brain accurate, ca
 | Role | What it does | When it acts | Where the buck stops |
 |---|---|---|---|
 | **Agentic Curator** | Ingestion, extraction, edge detection, score propagation, obvious contradiction flagging | Continuously (24/7), reactively, on every write | No — its outputs are reviewable and reversible |
-| **Human Curator** | Constitution governance, complex contradiction resolution, curation of facts, expertise-weighted contributions | When the Agentic Curator surfaces something or when a domain expert volunteers a fact | **Yes** — Human Curator decisions are the system's ground truth |
+| **Human Curator** | Changes to the Constitution, complex contradiction resolution, curation of facts, expertise-weighted contributions | When the Agentic Curator surfaces something or when a domain expert volunteers a fact | **Yes** — Human Curator decisions are the system's ground truth |
 
 Both roles share a fact graph. Curations produce `CurationRecord` audit entries. The difference is authority: the Agentic Curator approximates; the Human Curator decides.
 

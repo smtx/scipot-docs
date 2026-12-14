@@ -4,7 +4,7 @@ sidebarTitle: "Writing a Constitution"
 description: "The axioms that define what your POT believes are the highest-stakes piece you'll write. Most teams get it wrong on the first try. Here's the pattern that works — six failure modes, two tests, and a worked example."
 ---
 
-A Constitution is the foundation of every SciPot POT — at least 3 stored axioms and at most 10 active ones, all at POT Score 1.0, that define what's true by assertion in your domain. Get it right and the whole knowledge graph composes correctly on top of it. Get it wrong and you have a Company Brain that flags real contradictions as noise, lets stale facts override new ones, or quietly answers questions outside its scope.
+A Constitution is the foundation of every SciPot POT — at least 3 axioms, up to 10 of them active, all at POT Score 1.0, that define what's true by assertion in your domain. Get it right and the whole knowledge graph composes correctly on top of it. Get it wrong and you have a Company Brain that flags real contradictions as noise, lets stale facts override new ones, or quietly answers questions outside its scope.
 
 Most teams get it wrong on the first try. Not because the concept is hard, but because the temptation is to write the version that sounds good in a values deck instead of the version that constrains decisions.
 
@@ -84,7 +84,7 @@ For each remaining candidate, ask what the system would silently allow without i
 | 8 — ADRs supersede Slack | A recent Slack message contradicting an old ADR gets equal score weight; this axiom encodes a precedence rule | ✅ |
 | 9 — scope exclusion | Sales-related questions get answered with engineering facts | ✅ |
 
-All six pass. Within the limit of 10 active axioms, all load-bearing. Done.
+All six pass, all six are load-bearing, and six is well under the limit of 10 active axioms. Done.
 
 ### The final POT
 
@@ -144,7 +144,7 @@ The unrecoverable failure is **not having a Constitution at all**. At that point
 
 Anyone can pour your documents into any retrieval system. The documents aren't differentiated.
 
-What's differentiated is the wager you've made about what's true in your domain — which axioms anchor it, which scope exclusions bound it, which contradictions get critical priority. That's the Constitution. That's the part SciPot lets you make explicit, versioned, and audit-trailed.
+What's differentiated is the wager you've made about what's true in your domain — which axioms anchor it, which scope exclusions bound it, which contradictions get critical priority. That's the Constitution. That's the part SciPot lets you make explicit and audit-trailed.
 
 A Company Brain without a Constitution is a search box. A Company Brain with a 30-axiom manifesto is theater. A Company Brain with a short set of falsifiable, scope-defining, defendable axioms is a system that knows what it knows.
 

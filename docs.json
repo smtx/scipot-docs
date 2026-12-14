@@ -140,6 +140,10 @@
     {
       "source": "/comparisons/vs-mem0-zep-openai-file-search",
       "destination": "/big-picture/how-scipot-is-different"
+    },
+    {
+      "source": "/comparisons",
+      "destination": "/big-picture/how-scipot-is-different"
     }
   ],
   "footer": {

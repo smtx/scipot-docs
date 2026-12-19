@@ -7,7 +7,7 @@ description: "Every fact has a score. Every score has a source. This page explai
 import { Fact } from '/snippets/fact.jsx';
 
 
-POT Score (Proof of Truth) is the numeric certainty layer SciPot applies to every fact. It's a calibrated 0.0–1.0 value that propagates through the knowledge graph, gets demoted by contradictions, gets boosted by independent corroboration. Time does not lower it: whether a fact is still in force is a [separate field](/trust-mechanics/validity).
+POT Score indicates how much support a claim has within a particular POT, based on its sources, evidence and curation. It is a 0.0–1.0 value that propagates through the knowledge graph, gets boosted by independent corroboration, and is reduced when a fact contradicts a Constitution axiom (while contradictions between ordinary facts are flagged for review). Time does not lower it: whether a fact is still in force is a [separate field](/trust-mechanics/validity).
 
 Every score is anchored to **provenance**: a structured record of where the fact came from and which extraction profile produced it. Score and provenance are not separate concerns — a score without provenance is just a number, and a provenance without a score is metadata. Together, they're the receipt your agent (or you) needs to decide whether to act on a fact.
 
@@ -136,11 +136,11 @@ effective_boost_i = raw_boost_i × (0.8 ^ i)        # sorted by raw_boost desc
 new_score        = min(target.score + Σ effective_boost_i, 0.95)
 ```
 
-The diminishing-returns factor (`0.8`) encodes a real epistemic principle: the first independent corroboration is the most valuable; each subsequent one adds less. The ceiling of **0.95** ensures supporting evidence alone never reaches the VERIFIED/Constitution territory — that still requires human action.
+The diminishing-returns factor (`0.8`) encodes a real epistemic principle: the first independent corroboration is the most valuable; each subsequent one adds less. The ceiling of **0.95** keeps automated support propagation below the top 0.96–1.00 band and reserves Constitution (1.00) strictly for explicit human curator action (automated corroboration can reach VERIFIED, which starts at 0.80, up to 0.95).
 
-### CONTRADICTS — flag only, never auto-resolve
+### CONTRADICTS — flag for review, and penalize against Constitution
 
-A contradiction never lowers the target's score automatically. Instead, the system flags it for Human Curator review with a severity that depends on what was contradicted:
+Between ordinary facts, a contradiction never lowers either fact's score automatically. Instead, the system flags it for Human Curator review with a severity that depends on what was contradicted:
 
 ```
 if target is Constitution:          flag, priority = critical
@@ -148,7 +148,9 @@ elif target.score >= 0.70:          flag, priority = high
 else:                                flag, priority = normal
 ```
 
-This is a deliberate architectural choice. A newer fact might represent an update (price changed) or an error (LLM hallucinated). Only human judgment can determine which. The system keeps both facts and records the conflict as a `contradicts` link for a curator to review.
+When a fact contradicts a **Constitution** axiom (1.00), score propagation applies a penalty (`reduction = constitution.pot_score × edge.weight × 0.15`) in addition to flagging it as critical for curator review.
+
+Between ordinary facts, keeping both scores unchanged is a deliberate architectural choice. A newer fact might represent an update (price changed) or an error (LLM hallucinated). Only human judgment can determine which. The system keeps both facts and records the conflict as a `contradicts` link for a curator to review.
 
 [More on contradiction handling →](/trust-mechanics/contradiction-detection)
 
